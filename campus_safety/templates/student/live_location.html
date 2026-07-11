@@ -21,6 +21,11 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Map View -->
         <div class="glass rounded-3xl p-5 border border-white/20 dark:border-slate-800/80 lg:col-span-2 space-y-4">
+            <!-- Search bar -->
+            <div class="flex gap-2">
+                <input type="text" id="map-search-input" placeholder="Search campus building or location..." class="flex-1 px-4 py-2 text-xs rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-white">
+                <button onclick="searchMapLocation()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold uppercase transition-all">Search</button>
+            </div>
             <div id="live-map" class="h-96 w-full rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10"></div>
         </div>
 
@@ -34,15 +39,15 @@
                 <div class="space-y-2 text-xs">
                     <div class="flex justify-between py-1.5 border-b border-slate-200/50 dark:border-slate-800/50">
                         <span class="text-slate-400">Current Building</span>
-                        <span class="font-bold text-slate-800 dark:text-slate-200">Science Block</span>
+                        <span id="current-building-val" class="font-bold text-slate-800 dark:text-slate-200">Detecting location...</span>
                     </div>
                     <div class="flex justify-between py-1.5 border-b border-slate-200/50 dark:border-slate-800/50">
                         <span class="text-slate-400">Coordinates</span>
-                        <span class="font-mono text-[10px] text-slate-800 dark:text-slate-200">23.0220 N, 72.5710 E</span>
+                        <span id="coordinates-val" class="font-mono text-[10px] text-slate-800 dark:text-slate-200">Waiting for GPS...</span>
                     </div>
                     <div class="flex justify-between py-1.5">
                         <span class="text-slate-400">GPS Accuracy</span>
-                        <span class="font-bold text-emerald-500">High (±3m)</span>
+                        <span id="gps-accuracy-val" class="font-bold text-slate-500">Detecting...</span>
                     </div>
                 </div>
             </div>
@@ -52,20 +57,9 @@
                 <h3 class="font-bold text-sm flex items-center gap-2 mb-4">
                     <i data-lucide="shield" class="w-4 h-4 text-emerald-500"></i> Nearby Patrol Staff
                 </h3>
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <p class="font-semibold text-slate-800 dark:text-slate-200">Officer Martinez</p>
-                        </div>
-                        <span class="text-slate-400">50m away</span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                            <p class="font-semibold text-slate-800 dark:text-slate-200">Officer Henderson</p>
-                        </div>
-                        <span class="text-slate-400">120m away</span>
+                <div id="nearby-patrol-container" class="space-y-3">
+                    <div class="text-center py-4 text-slate-400 text-xs">
+                        Detecting nearby officers...
                     </div>
                 </div>
             </div>
@@ -86,8 +80,16 @@
 </div>
 
 <script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
     let isSharing = false;
     let map;
+    let watchId = null;
+    let myMarker = null;
+    let staffMarkersGroup;
 
     document.addEventListener("DOMContentLoaded", () => {
         // Initialize interactive Leaflet map
@@ -98,13 +100,15 @@
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        // Add markers
+        staffMarkersGroup = L.layerGroup().addTo(map);
+
+        // Add initial default marker
         const studentIcon = L.divIcon({
             html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white ring-4 ring-blue-500/30"></div>',
             className: 'custom-student-marker',
             iconSize: [16, 16]
         });
-        const stMarker = L.marker([23.0220, 72.5710], {icon: studentIcon}).addTo(map).bindPopup("<b>Your Location</b>").openPopup();
+        myMarker = L.marker([23.0225, 72.5714], {icon: studentIcon}).addTo(map).bindPopup("<b>Your Location</b>").openPopup();
 
         // Plot path
         const routePoints = [
@@ -114,22 +118,279 @@
             [23.0235, 72.5728]
         ];
         L.polyline(routePoints, {color: '#10b981', weight: 5, dashArray: '8, 8'}).addTo(map).bindPopup("Suggested Safe Pathway");
+
+        // Immediately attempt to fetch live location on load
+        initializeLiveLocation();
     });
+
+    function initializeLiveLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    
+                    updateLocationDetailsUI(lat, lon, accuracy);
+                    plotMyMarker(lat, lon);
+                    fetchNearbyStaff(lat, lon);
+                    silentUpdateBackendLocation(lat, lon, accuracy);
+                },
+                (error) => {
+                    console.warn("Browser geolocation failed or was denied. Falling back to DB location.", error);
+                    fallbackToDBLocation();
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        } else {
+            fallbackToDBLocation();
+        }
+    }
+
+    function fallbackToDBLocation() {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        fetch('/api/v1/emergency/location/current/', { headers })
+        .then(res => {
+            if (!res.ok) throw new Error("No database location recorded");
+            return res.json();
+        })
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const lat = parseFloat(res.data.latitude);
+                const lon = parseFloat(res.data.longitude);
+                const accuracy = res.data.accuracy || 10;
+                
+                updateLocationDetailsUI(lat, lon, accuracy);
+                plotMyMarker(lat, lon);
+                fetchNearbyStaff(lat, lon);
+            } else {
+                useDefaultLocation();
+            }
+        })
+        .catch(err => {
+            console.warn(err);
+            useDefaultLocation();
+        });
+    }
+
+    function useDefaultLocation() {
+        const lat = 23.0220;
+        const lon = 72.5710;
+        updateLocationDetailsUI(lat, lon, 15);
+        plotMyMarker(lat, lon);
+        fetchNearbyStaff(lat, lon);
+    }
+
+    function silentUpdateBackendLocation(lat, lon, accuracy) {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+        fetch('/api/v1/emergency/location/update/', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                latitude: lat.toFixed(6),
+                longitude: lon.toFixed(6),
+                accuracy: accuracy
+            })
+        }).catch(err => console.error("Silent location update failed:", err));
+    }
 
     function toggleShareLocation() {
         const btn = document.getElementById('share-loc-btn');
         if(!isSharing) {
+            if (!navigator.geolocation) {
+                showToast("Geolocation is not supported by your browser.", "danger");
+                return;
+            }
             isSharing = true;
             btn.innerHTML = `<i data-lucide="square" class="w-4 h-4"></i> STOP SHARING LOCATION`;
             btn.className = `flex items-center gap-2 px-5 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-red-500/20 transition-all`;
             showToast("Live location broadcast started. Guards can view your coords.", "success");
+            
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    
+                    updateBackendLocation(lat, lon, accuracy);
+                },
+                (error) => {
+                    console.error("Geolocation watch error:", error);
+                    showToast("GPS Access denied or unavailable.", "danger");
+                },
+                { enableHighAccuracy: true, maximumAge: 10000 }
+            );
         } else {
             isSharing = false;
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
             btn.innerHTML = `<i data-lucide="radio" class="w-4 h-4 animate-ping"></i> START SHARING LOCATION`;
             btn.className = `flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-500/20 transition-all`;
             showToast("Live location broadcast stopped.", "warning");
         }
         lucide.createIcons();
+    }
+
+    function updateBackendLocation(lat, lon, accuracy) {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        fetch('/api/v1/emergency/location/update/', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                latitude: lat.toFixed(6),
+                longitude: lon.toFixed(6),
+                accuracy: accuracy
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success') {
+                updateLocationDetailsUI(lat, lon, accuracy);
+                plotMyMarker(lat, lon);
+                fetchNearbyStaff(lat, lon);
+            }
+        })
+        .catch(err => console.error("Error updating location:", err));
+    }
+
+    function plotMyMarker(lat, lon) {
+        if (myMarker) {
+            myMarker.setLatLng([lat, lon]);
+        }
+        map.setView([lat, lon], 16);
+    }
+
+    function fetchNearbyStaff(lat, lon) {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        fetch(`/api/v1/emergency/location/nearby-staff/?latitude=${lat}&longitude=${lon}`, { headers })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && Array.isArray(res.data)) {
+                updateNearbyStaffUI(res.data);
+            }
+        })
+        .catch(err => console.error("Error fetching nearby staff:", err));
+    }
+
+    function updateNearbyStaffUI(officers) {
+        staffMarkersGroup.clearLayers();
+        const staffIconEmerald = L.divIcon({
+            html: '<div class="w-4 h-4 bg-emerald-500 rounded-full border-2 border-white ring-4 ring-emerald-500/30"></div>',
+            className: 'custom-staff-emerald',
+            iconSize: [16, 16]
+        });
+
+        const container = document.getElementById('nearby-patrol-container');
+        if (!container) return;
+
+        if (officers.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-4 text-slate-400 text-xs">
+                    No patrol officers nearby.
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = officers.map(item => {
+            const officer = item.officer;
+            const dist = item.distance_meters;
+            const distStr = dist < 1000 ? `${Math.round(dist)}m away` : `${(dist/1000).toFixed(1)}km away`;
+
+            const marker = L.marker([item.latitude, item.longitude], { icon: staffIconEmerald })
+                .bindPopup(`<b>Officer: ${officer.full_name || officer.username}</b><br/>Distance: ${distStr}`);
+            staffMarkersGroup.addLayer(marker);
+
+            return `
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <p class="font-semibold text-slate-800 dark:text-slate-200">${officer.full_name || officer.username}</p>
+                    </div>
+                    <span class="text-slate-400">${distStr}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateLocationDetailsUI(lat, lon, accuracy) {
+        const coordsSpan = document.getElementById('coordinates-val');
+        if (coordsSpan) {
+            coordsSpan.textContent = `${lat.toFixed(4)} N, ${lon.toFixed(4)} E`;
+        }
+
+        const accSpan = document.getElementById('gps-accuracy-val');
+        if (accSpan) {
+            if (accuracy <= 10) {
+                accSpan.textContent = `High (±${Math.round(accuracy)}m)`;
+                accSpan.className = "font-bold text-emerald-500";
+            } else if (accuracy <= 30) {
+                accSpan.textContent = `Medium (±${Math.round(accuracy)}m)`;
+                accSpan.className = "font-bold text-amber-500";
+            } else {
+                accSpan.textContent = `Low (±${Math.round(accuracy)}m)`;
+                accSpan.className = "font-bold text-red-500";
+            }
+        }
+
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+        .then(res => res.json())
+        .then(data => {
+            const buildingSpan = document.getElementById('current-building-val');
+            if (buildingSpan && data && data.address) {
+                const bld = data.address.building || data.address.amenity || data.address.road || data.address.suburb || "Campus Area";
+                buildingSpan.textContent = bld;
+            }
+        })
+        .catch(err => console.error("Nominatim reverse geocode error:", err));
+    }
+
+    function searchMapLocation() {
+        const query = document.getElementById('map-search-input').value.trim();
+        if (!query) {
+            showToast("Please enter a location to search.", "warning");
+            return;
+        }
+        
+        showToast("Searching location...", "info");
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.length > 0) {
+                const lat = parseFloat(data[0].lat);
+                const lon = parseFloat(data[0].lon);
+                
+                map.setView([lat, lon], 16);
+                
+                const searchMarker = L.marker([lat, lon]).addTo(map);
+                searchMarker.bindPopup(`<b>Search Match:</b><br>${data[0].display_name}`).openPopup();
+                
+                showToast("Location found and pinned!", "success");
+            } else {
+                showToast("Location not found. Try another query.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to connect to geocoding service.", "danger");
+        });
     }
 </script>
 {% endblock %}

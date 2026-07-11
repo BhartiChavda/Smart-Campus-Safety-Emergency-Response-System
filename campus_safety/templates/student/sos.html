@@ -96,28 +96,55 @@
     let countdown;
     let secondsLeft = 5;
     let selectedType = 'Security Threat';
+    let capturedLat = null;
+    let capturedLon = null;
+    let capturedAddress = '';
+
+    // Try to capture location on page load
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                capturedLat = pos.coords.latitude;
+                capturedLon = pos.coords.longitude;
+                // Reverse geocode with Nominatim
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${capturedLat}&lon=${capturedLon}`)
+                    .then(r => r.json())
+                    .then(d => { capturedAddress = d.display_name || ''; })
+                    .catch(() => {});
+            },
+            () => { console.warn("Geolocation denied. Using fallback coords."); }
+        );
+    }
 
     function selectEmergencyType(type, buttonElement) {
         selectedType = type;
         const buttons = document.querySelectorAll('.sos-type-btn');
-        buttons.forEach(btn => {
-            btn.classList.remove('border-red-500', 'bg-red-500/10');
-        });
+        buttons.forEach(btn => btn.classList.remove('border-red-500', 'bg-red-500/10'));
         buttonElement.classList.add('border-red-500', 'bg-red-500/10');
         showToast(`Emergency category set to: ${type}`, "info");
     }
 
     function startCountdown() {
+        // Pre-fetch location if not yet obtained
+        if (!capturedLat && navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    capturedLat = pos.coords.latitude;
+                    capturedLon = pos.coords.longitude;
+                },
+                () => {}
+            );
+        }
+
         document.getElementById('sos-trigger-area').classList.add('hidden');
         document.getElementById('countdown-area').classList.remove('hidden');
-        
+
         secondsLeft = 5;
         document.getElementById('countdown-timer').innerText = secondsLeft;
 
         countdown = setInterval(() => {
             secondsLeft--;
             document.getElementById('countdown-timer').innerText = secondsLeft;
-            
             if (secondsLeft <= 0) {
                 clearInterval(countdown);
                 triggerSOSDirect();
@@ -132,13 +159,118 @@
         showToast("SOS Alert Cancelled.", "warning");
     }
 
+    function sendSOSToAPI(lat, lon, address) {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showToast("You must be logged in to send an SOS.", "danger");
+            return;
+        }
+
+        const locShared = document.getElementById('location-toggle').checked;
+        const payload = {
+            emergency_type: selectedType,
+            description: `Student triggered SOS emergency: ${selectedType}. Location sharing: ${locShared ? 'ON' : 'OFF'}`,
+            latitude: (typeof lat === 'number') ? lat.toFixed(6) : lat,
+            longitude: (typeof lon === 'number') ? lon.toFixed(6) : lon,
+            address: address || ''
+        };
+
+        // Disable the SOS button to prevent double submission
+        const sosBtn = document.getElementById('sos-button');
+        if (sosBtn) sosBtn.disabled = true;
+
+        fetch('/api/v1/emergency/sos/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(response => {
+            if (response.status === 401) {
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('user');
+                showToast("Your session has expired. Redirecting to login...", "danger");
+                setTimeout(() => { window.location.href = '/auth/login/'; }, 1500);
+                throw new Error("Unauthorized");
+            }
+            return response.json();
+        })
+        .then(res => {
+            console.log("SOS Response:", res);
+            if (res.id) {
+                // Success — show confirmation UI
+                document.getElementById('sos-config-area').classList.add('hidden');
+                document.getElementById('sos-trigger-area').innerHTML = `
+                    <div class="flex flex-col items-center space-y-4 py-6">
+                        <div class="w-24 h-24 rounded-full bg-emerald-500/20 border-4 border-emerald-500 flex items-center justify-center">
+                            <i data-lucide="check" class="w-10 h-10 text-emerald-500"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-emerald-500">SOS SENT!</h3>
+                        <p class="text-sm text-slate-400 text-center max-w-xs">
+                            Your <strong class="text-white">${selectedType}</strong> emergency alert has been dispatched to campus security, administrators, and your personal emergency contacts (via WhatsApp).
+                        </p>
+                        <p class="text-xs text-slate-500">Alert ID: #${res.id} | Status: <span class="text-amber-400 font-bold">${res.status || 'Pending'}</span></p>
+                        <button onclick="location.reload()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold mt-4">Send Another Alert</button>
+                    </div>
+                `;
+                document.getElementById('sos-trigger-area').classList.remove('hidden');
+                if (window.lucide) lucide.createIcons();
+                showToast(`🚨 CRITICAL SOS DISPATCHED — ${selectedType}! Security is responding.`, "danger");
+            } else {
+                let errorMsg = "Failed to send SOS alert. Try again immediately.";
+                if (res.errors) {
+                    if (typeof res.errors === 'string') {
+                        errorMsg = res.errors;
+                    } else if (typeof res.errors === 'object') {
+                        const keys = Object.keys(res.errors);
+                        if (keys.length > 0) {
+                            const firstErr = res.errors[keys[0]];
+                            errorMsg = Array.isArray(firstErr) ? firstErr[0] : firstErr;
+                        }
+                    }
+                } else if (res.message) {
+                    errorMsg = res.message;
+                }
+                showToast(errorMsg, "danger");
+                if (sosBtn) sosBtn.disabled = false;
+            }
+        })
+        .catch(err => {
+            console.error('SOS API Error:', err);
+            showToast("Network error. SOS could not be sent. Call 911 immediately.", "danger");
+            if (sosBtn) sosBtn.disabled = false;
+        });
+    }
+
     function triggerSOSDirect() {
         clearInterval(countdown);
         document.getElementById('countdown-area').classList.add('hidden');
         document.getElementById('sos-trigger-area').classList.remove('hidden');
-        
-        const locShared = document.getElementById('location-toggle').checked;
-        showToast(`CRITICAL: ${selectedType} SOS dispatched! location sharing: ${locShared ? 'ON' : 'OFF'}`, "danger");
+
+        // Use already captured location if available
+        if (capturedLat && capturedLon) {
+            sendSOSToAPI(capturedLat, capturedLon, capturedAddress);
+        } else if (navigator.geolocation) {
+            showToast("Getting your location...", "info");
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    capturedLat = pos.coords.latitude;
+                    capturedLon = pos.coords.longitude;
+                    sendSOSToAPI(capturedLat, capturedLon, capturedAddress);
+                },
+                () => {
+                    // Fallback: use 0,0 if geolocation denied
+                    showToast("Location unavailable. Sending SOS without coordinates.", "warning");
+                    sendSOSToAPI(0.0, 0.0, 'Location not shared');
+                },
+                { timeout: 6000, enableHighAccuracy: true }
+            );
+        } else {
+            // No geolocation support
+            sendSOSToAPI(0.0, 0.0, 'Location not supported');
+        }
     }
 </script>
 {% endblock %}

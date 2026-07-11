@@ -12,7 +12,7 @@
         <div class="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-blue-500/10 to-transparent pointer-events-none"></div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Welcome back, Alex!</h1>
+                <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Welcome back, <span data-dynamic-field="full_name">Alex</span>!</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Campus Safety Status: <span class="text-emerald-500 font-bold">Secure</span>. Have a safe day at university.</p>
             </div>
             <div>
@@ -79,6 +79,11 @@
                     <i data-lucide="map" class="text-blue-500 w-5 h-5"></i> Interactive Campus Safety Map
                 </h2>
                 <a href="/student/location/" class="text-xs text-blue-500 hover:underline font-semibold">Open Live Tracker</a>
+            </div>
+            <!-- Search bar -->
+            <div class="flex gap-2">
+                <input type="text" id="map-search-input" placeholder="Search campus building or location..." class="flex-1 px-4 py-2 text-xs rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-white">
+                <button onclick="searchMapLocation()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold uppercase transition-all">Search</button>
             </div>
             <div id="map-container" class="h-80 w-full rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10"></div>
         </div>
@@ -156,15 +161,15 @@
 
         <!-- Profile Summary Card -->
         <div class="glass rounded-3xl p-5 border border-white/20 dark:border-slate-800/80 flex flex-col items-center text-center">
-            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="Alex Carter" class="w-20 h-20 rounded-full border-2 border-blue-500 object-cover shadow-xl">
-            <h4 class="mt-4 font-bold text-lg text-slate-800 dark:text-white">Alex Carter</h4>
-            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Computer Science Department</p>
-            <p class="text-xs text-slate-500 mt-1">Year 3 Student</p>
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="Alex Carter" class="dynamic-avatar w-20 h-20 rounded-full border-2 border-blue-500 object-cover shadow-xl">
+            <h4 class="mt-4 font-bold text-lg text-slate-800 dark:text-white" data-dynamic-field="full_name">Alex Carter</h4>
+            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold" data-dynamic-field="department">Computer Science Department</p>
+            <p class="text-xs text-slate-500 mt-1" data-dynamic-field="academic_year">Year 3 Student</p>
             
             <div class="w-full grid grid-cols-2 gap-2 mt-6">
                 <div class="p-3 bg-slate-100 dark:bg-slate-900/50 rounded-xl border border-slate-200/30 dark:border-slate-800/30">
                     <p class="text-[10px] text-slate-400 uppercase font-semibold">Blood Group</p>
-                    <p class="text-sm font-bold text-red-500 mt-0.5">O Positive</p>
+                    <p class="text-sm font-bold text-red-500 mt-0.5" data-dynamic-field="blood_group">O Positive</p>
                 </div>
                 <div class="p-3 bg-slate-100 dark:bg-slate-900/50 rounded-xl border border-slate-200/30 dark:border-slate-800/30">
                     <p class="text-[10px] text-slate-400 uppercase font-semibold">Contact Sync</p>
@@ -178,14 +183,16 @@
 
 {% block extra_js %}
 <script>
+    let dashboardMap;
+
     document.addEventListener("DOMContentLoaded", () => {
         // Initialize interactive Leaflet map
-        const map = L.map('map-container').setView([23.0225, 72.5714], 16); // Center on campus coordinates
+        dashboardMap = L.map('map-container').setView([23.0225, 72.5714], 16); // Center on campus coordinates
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
-        }).addTo(map);
+        }).addTo(dashboardMap);
 
         // Custom emergency styles and markers
         const safeZoneCircle = L.circle([23.0225, 72.5714], {
@@ -193,7 +200,7 @@
             fillColor: '#10b981',
             fillOpacity: 0.15,
             radius: 120
-        }).addTo(map);
+        }).addTo(dashboardMap);
         safeZoneCircle.bindPopup("<b>Main Campus Safe Zone</b><br>Active Guard Patrol Coverage.");
 
         // Marker for student
@@ -202,7 +209,7 @@
             className: 'custom-student-marker',
             iconSize: [16, 16]
         });
-        L.marker([23.0220, 72.5710], {icon: studentIcon}).addTo(map).bindPopup("<b>Your Location</b>").openPopup();
+        L.marker([23.0220, 72.5710], {icon: studentIcon}).addTo(dashboardMap).bindPopup("<b>Your Location</b>").openPopup();
 
         // Marker for active security officer
         const officerIcon = L.divIcon({
@@ -210,7 +217,38 @@
             className: 'custom-officer-marker',
             iconSize: [16, 16]
         });
-        L.marker([23.0232, 72.5720], {icon: officerIcon}).addTo(map).bindPopup("<b>Officer Martinez</b><br>Active Patrol (50m away)");
+        L.marker([23.0232, 72.5720], {icon: officerIcon}).addTo(dashboardMap).bindPopup("<b>Officer Martinez</b><br>Active Patrol (50m away)");
     });
+
+    function searchMapLocation() {
+        const query = document.getElementById('map-search-input').value.trim();
+        if (!query) {
+            showToast("Please enter a location to search.", "warning");
+            return;
+        }
+        
+        showToast("Searching location...", "info");
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.length > 0) {
+                const lat = parseFloat(data[0].lat);
+                const lon = parseFloat(data[0].lon);
+                
+                dashboardMap.setView([lat, lon], 16);
+                
+                const searchMarker = L.marker([lat, lon]).addTo(dashboardMap);
+                searchMarker.bindPopup(`<b>Search Match:</b><br>${data[0].display_name}`).openPopup();
+                
+                showToast("Location found and pinned!", "success");
+            } else {
+                showToast("Location not found. Try another query.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to connect to geocoding service.", "danger");
+        });
+    }
 </script>
 {% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Admin Login{% endblock %}
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8 glass p-8 rounded-3xl shadow-2xl border border-white/20 dark:border-slate-800/80 relative overflow-hidden">
+        
+        <!-- Glowing card design element -->
+        <div class="absolute -top-12 -left-12 w-24 h-24 bg-violet-500/10 rounded-full blur-xl"></div>
+        <div class="absolute -bottom-12 -right-12 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl"></div>
+
+        <div class="text-center">
+            <div class="mx-auto h-12 w-12 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                <i data-lucide="user-cog" class="w-6 h-6 text-white"></i>
+            </div>
+            <h2 class="mt-6 text-3xl font-extrabold text-slate-900 dark:text-white">Admin Sign In</h2>
+            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                Authorized personnel only. For students/staff, use the <a href="/auth/login/" class="font-bold text-blue-500 hover:text-blue-400">standard login</a>.
+            </p>
+        </div>
+
+        <form class="mt-8 space-y-6" id="login-form">
+            <div class="space-y-4">
+                <div>
+                    <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Admin Email Address</label>
+                    <div class="mt-1.5 relative">
+                        <input id="email" name="email" type="email" required class="w-full px-4 py-3 pl-11 rounded-xl bg-white/50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="admin@campus.edu">
+                        <i data-lucide="mail" class="absolute left-4 top-3.5 w-4.5 h-4.5 text-slate-400"></i>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center">
+                        <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Password</label>
+                        <a href="/auth/forgot-password/" class="text-xs text-violet-500 hover:underline">Forgot password?</a>
+                    </div>
+                    <div class="mt-1.5 relative">
+                        <input id="password" name="password" type="password" required class="w-full px-4 py-3 pl-11 pr-10 rounded-xl bg-white/50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="••••••••">
+                        <i data-lucide="lock" class="absolute left-4 top-3.5 w-4.5 h-4.5 text-slate-400"></i>
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                            <i data-lucide="eye" id="password-eye-icon" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center">
+                <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-violet-600 focus:ring-violet-500 border-slate-300 dark:border-slate-700 rounded bg-transparent">
+                <label for="remember-me" class="ml-2 block text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    Keep me logged in for 30 days
+                </label>
+            </div>
+
+            <div>
+                <button type="submit" class="w-full flex justify-center py-3.5 px-4 border border-transparent rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 shadow-lg shadow-violet-500/20 hover:shadow-violet-500/35 transition-all">
+                    Sign In to Admin Panel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function togglePasswordVisibility() {
+        const passwordInput = document.getElementById('password');
+        const eyeIcon = document.getElementById('password-eye-icon');
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            eyeIcon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            passwordInput.type = 'password';
+            eyeIcon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        const payload = {
+            username: email,
+            password: password
+        };
+
+        try {
+            const response = await fetch('/api/v1/auth/login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                if (data.user.role !== 'admin') {
+                    showToast("Access denied. Admin role required.", "danger");
+                    return;
+                }
+
+                // Store tokens and user details
+                localStorage.setItem('access_token', data.access);
+                localStorage.setItem('refresh_token', data.refresh);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                
+                showToast(`Welcome back, Admin ${data.user.full_name || data.user.username}!`, "success");
+                
+                setTimeout(() => {
+                    window.location.href = '/admin-panel/dashboard/';
+                }, 1000);
+            } else {
+                showToast(data.detail || "Authentication failed. Check your credentials.", "danger");
+            }
+        } catch (error) {
+            console.error(error);
+            showToast("Network error. Please try again.", "danger");
+        }
+    });
+</script>
+{% endblock %}

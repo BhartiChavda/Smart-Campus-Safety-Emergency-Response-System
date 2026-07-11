@@ -15,6 +15,12 @@
         </div>
 
         <form class="space-y-4" onsubmit="submitReport(event)">
+            <!-- Incident Title -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Incident Title</label>
+                <input type="text" id="report-title" required class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="Brief summary of the incident">
+            </div>
+
             <!-- Incident Category -->
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Incident Category</label>
@@ -31,7 +37,7 @@
             <!-- Description -->
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Detailed Description</label>
-                <textarea rows="4" required class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="Please describe what happened, naming locations, people involved, or hazard details..."></textarea>
+                <textarea id="report-description" rows="4" required class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="Please describe what happened, naming locations, people involved, or hazard details..."></textarea>
             </div>
 
             <!-- Media Upload mock grids -->
@@ -40,16 +46,16 @@
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Upload Image</label>
                     <label class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/10 dark:bg-slate-900/10 hover:bg-slate-100 dark:hover:bg-slate-800/40 cursor-pointer transition-all">
                         <i data-lucide="image" class="w-5 h-5 text-slate-400 mb-1"></i>
-                        <span class="text-[10px] text-slate-400">Click to browse file</span>
-                        <input type="file" accept="image/*" class="sr-only">
+                        <span id="image-label" class="text-[10px] text-slate-400">Click to browse file</span>
+                        <input type="file" id="report-image" accept="image/*" class="sr-only" onchange="updateImageLabel(this)">
                     </label>
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Upload Video</label>
                     <label class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/10 dark:bg-slate-900/10 hover:bg-slate-100 dark:hover:bg-slate-800/40 cursor-pointer transition-all">
                         <i data-lucide="video" class="w-5 h-5 text-slate-400 mb-1"></i>
-                        <span class="text-[10px] text-slate-400">Click to browse file</span>
-                        <input type="file" accept="video/*" class="sr-only">
+                        <span id="video-label" class="text-[10px] text-slate-400">Click to browse file</span>
+                        <input type="file" id="report-video" accept="video/*" class="sr-only" onchange="updateVideoLabel(this)">
                     </label>
                 </div>
             </div>
@@ -67,7 +73,7 @@
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Incident Location</label>
                 <div class="relative">
-                    <input type="text" required class="w-full px-4 py-3 pl-11 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="e.g. Science Auditorium Corridor">
+                    <input type="text" id="report-location" required class="w-full px-4 py-3 pl-11 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="e.g. Science Auditorium Corridor">
                     <i data-lucide="map-pin" class="absolute left-4 top-3.5 w-4.5 h-4.5 text-slate-400"></i>
                 </div>
             </div>
@@ -110,11 +116,86 @@
         }
     });
 
+    function updateImageLabel(input) {
+        const file = input.files[0];
+        if (file) {
+            document.getElementById('image-label').innerText = file.name;
+        } else {
+            document.getElementById('image-label').innerText = 'Click to browse file';
+        }
+    }
+
+    function updateVideoLabel(input) {
+        const file = input.files[0];
+        if (file) {
+            document.getElementById('video-label').innerText = file.name;
+        } else {
+            document.getElementById('video-label').innerText = 'Click to browse file';
+        }
+    }
+
     function submitReport(e) {
         e.preventDefault();
-        const anon = document.getElementById('anonymous-toggle').checked;
-        const cat = document.getElementById('report-category').value;
-        showToast(`Incident filed as ${cat.toUpperCase()} (Anonymous: ${anon})`, "success");
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showToast("You must be logged in to report incidents.", "danger");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('title', document.getElementById('report-title').value.trim());
+        formData.append('category', document.getElementById('report-category').value);
+        formData.append('description', document.getElementById('report-description').value.trim());
+        formData.append('location', document.getElementById('report-location').value.trim());
+        formData.append('anonymous', document.getElementById('anonymous-toggle').checked);
+        
+        const imgFile = document.getElementById('report-image').files[0];
+        if (imgFile) {
+            formData.append('image', imgFile);
+        }
+        
+        const vidFile = document.getElementById('report-video').files[0];
+        if (vidFile) {
+            formData.append('video', vidFile);
+        }
+
+        showToast("Submitting incident report...", "info");
+
+        fetch('/api/v1/incidents/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token
+            },
+            body: formData
+        })
+        .then(res => {
+            if (!res.ok) {
+                return res.json().then(errData => {
+                    throw new Error(JSON.stringify(errData.errors || errData.message || "Failed to submit report."));
+                });
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'success' || data.id) {
+                showToast("Incident reported successfully! The emergency responders have been alerted.", "success");
+                // Clear form
+                document.getElementById('report-title').value = "";
+                document.getElementById('report-description').value = "";
+                document.getElementById('report-location').value = "";
+                document.getElementById('report-image').value = "";
+                document.getElementById('report-video').value = "";
+                document.getElementById('image-label').innerText = 'Click to browse file';
+                document.getElementById('video-label').innerText = 'Click to browse file';
+                document.getElementById('anonymous-toggle').checked = false;
+            } else {
+                showToast("Submission failed: " + JSON.stringify(data), "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error reporting incident: " + err.message, "danger");
+        });
     }
 </script>
 {% endblock %}

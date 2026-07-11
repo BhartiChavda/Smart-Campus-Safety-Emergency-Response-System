@@ -10,6 +10,9 @@
         <i data-lucide="download" class="w-6 h-6 text-blue-500"></i>
     </div>
 
+    <!-- Live Stats Summary -->
+    <div id="reports-summary" class="text-slate-400 text-xs text-center py-2">Loading report summary...</div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Report 1 -->
         <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
@@ -34,11 +37,86 @@
 </div>
 
 <script>
-    function downloadReport(name, type) {
-        showToast(`Generating ${type} report for: ${name}...`, "info");
-        setTimeout(() => {
-            showToast(`${type} file download started.`, "success");
-        }, 1500);
+    const token = localStorage.getItem('access_token');
+
+    function downloadPDF(url, filename) {
+        showToast(`Generating PDF report...`, "info");
+        fetch(url, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('Failed to generate PDF.');
+            return res.blob();
+        })
+        .then(blob => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast(`PDF downloaded: ${filename}`, "success");
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to generate PDF report.", "danger");
+        });
     }
+
+    function downloadReport(name, type) {
+        if (type === 'PDF') {
+            if (name === 'SOS-History') {
+                downloadPDF('/api/v1/emergency/sos/export-pdf/', 'SOS_Dispatch_History.pdf');
+            } else if (name === 'Incident-Audit') {
+                downloadPDF('/api/v1/incidents/export-pdf/', 'Incident_Audit_Roster.pdf');
+            }
+        } else {
+            // Excel fallback - show info
+            showToast("Excel export coming soon. Use PDF for now.", "info");
+        }
+    }
+
+    // Load summary statistics
+    document.addEventListener("DOMContentLoaded", () => {
+        if (!token) return;
+
+        fetch('/api/v1/dashboard/analytics/', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const alerts = res.data.emergency_alerts;
+                const incidents = res.data.incidents;
+
+                const summaryEl = document.getElementById('reports-summary');
+                if (summaryEl) {
+                    const totalSOS = Object.values(alerts).reduce((a, b) => a + b, 0);
+                    const totalInc = Object.values(incidents).reduce((a, b) => a + b, 0);
+                    summaryEl.innerHTML = `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs text-center">
+                            <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+                                <p class="text-3xl font-extrabold text-red-500">${totalSOS}</p>
+                                <p class="text-slate-400 mt-1">Total SOS Alerts</p>
+                            </div>
+                            <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+                                <p class="text-3xl font-extrabold text-emerald-500">${alerts['Resolved'] || 0}</p>
+                                <p class="text-slate-400 mt-1">Resolved SOS</p>
+                            </div>
+                            <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+                                <p class="text-3xl font-extrabold text-amber-500">${totalInc}</p>
+                                <p class="text-slate-400 mt-1">Total Incidents</p>
+                            </div>
+                            <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+                                <p class="text-3xl font-extrabold text-indigo-500">${incidents['Resolved'] || 0}</p>
+                                <p class="text-slate-400 mt-1">Resolved Incidents</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        })
+        .catch(err => console.error(err));
+    });
 </script>
 {% endblock %}

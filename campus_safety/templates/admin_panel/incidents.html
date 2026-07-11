@@ -16,24 +16,172 @@
             <thead>
                 <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase">
                     <th class="p-4">Category</th>
-                    <th class="p-4">Description</th>
+                    <th class="p-4">Title & Details</th>
                     <th class="p-4">Location</th>
                     <th class="p-4">Severity</th>
-                    <th class="p-4">Reporter Type</th>
-                    <th class="p-4 text-right">Status</th>
+                    <th class="p-4">Reporter</th>
+                    <th class="p-4">Assigned Officer</th>
+                    <th class="p-4 text-center">Status</th>
+                    <th class="p-4 text-right">Actions</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                    <td class="p-4 font-bold text-amber-500">Property Damage</td>
-                    <td class="p-4 max-w-xs truncate">Broken glass panel at entrance door of Science Annex Block.</td>
-                    <td class="p-4">Science Annex Door</td>
-                    <td class="p-4"><span class="px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded font-bold">MEDIUM</span></td>
-                    <td class="p-4 text-slate-400">Anonymous</td>
-                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded animate-pulse">PENDING</span></td>
+            <tbody id="incidents-tbody">
+                <tr>
+                    <td colspan="8" class="p-4 text-center text-slate-400">Loading incidents archives...</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+let securityStaff = [];
+
+function loadSecurityStaff() {
+    const token = localStorage.getItem('access_token');
+    return fetch('/api/v1/auth/users/?role=security', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success' && res.data) {
+            securityStaff = res.data;
+        }
+    })
+    .catch(err => console.error("Error loading security staff:", err));
+}
+
+function loadIncidents() {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('/api/v1/incidents/', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(res => {
+        const tbody = document.getElementById('incidents-tbody');
+        tbody.innerHTML = '';
+        const list = res.results || res.data || res;
+        
+        if (!Array.isArray(list) || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">No incident reports logged.</td></tr>';
+            return;
+        }
+
+        list.forEach(inc => {
+            let sevClass = "bg-blue-500/10 text-blue-500 border border-blue-500/20";
+            if (inc.severity === 'HIGH') sevClass = "bg-red-500/10 text-red-500 border border-red-500/20";
+            else if (inc.severity === 'MEDIUM') sevClass = "bg-amber-500/10 text-amber-500 border border-amber-500/20";
+
+            let statusClass = "bg-slate-500/10 text-slate-500";
+            if (inc.status === 'Pending') statusClass = "bg-red-500/10 text-red-500 border border-red-500/20 animate-pulse";
+            else if (inc.status === 'Investigating') statusClass = "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20";
+            else if (inc.status === 'Resolved') statusClass = "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold";
+
+            const reporter = inc.anonymous ? "Anonymous" : (inc.student ? (inc.student.full_name || inc.student.username) : "System");
+            const assignedOfficer = inc.assigned_staff ? inc.assigned_staff.full_name : "None (Unassigned)";
+
+            let actionHtml = '';
+            if (inc.status !== 'Resolved') {
+                // Dropdown to assign guard
+                let optionsHtml = '<option value="">Assign Officer...</option>';
+                securityStaff.forEach(guard => {
+                    optionsHtml += `<option value="${guard.id}">${guard.full_name}</option>`;
+                });
+
+                actionHtml = `
+                    <div class="flex justify-end items-center gap-2">
+                        <select onchange="assignIncidentStaff(${inc.id}, this.value)" class="bg-slate-100 dark:bg-slate-800 text-[10px] rounded p-1 border border-slate-300 dark:border-slate-700">
+                            ${optionsHtml}
+                        </select>
+                        <button onclick="resolveIncident(${inc.id})" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold rounded">Resolve</button>
+                    </div>
+                `;
+            } else {
+                actionHtml = '<span class="text-slate-400 italic">No actions pending</span>';
+            }
+
+            const row = document.createElement('tr');
+            row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
+            row.innerHTML = `
+                <td class="p-4 font-bold text-blue-500">${inc.category}</td>
+                <td class="p-4">
+                    <p class="font-bold">${inc.title}</p>
+                    <p class="text-slate-400 text-[10px] truncate max-w-xs">${inc.description || 'No description provided'}</p>
+                </td>
+                <td class="p-4">${inc.location || 'N/A'}</td>
+                <td class="p-4"><span class="px-2 py-0.5 ${sevClass} rounded font-bold uppercase">${inc.severity}</span></td>
+                <td class="p-4 text-slate-400">${reporter}</td>
+                <td class="p-4">${assignedOfficer}</td>
+                <td class="p-4 text-center"><span class="px-2 py-0.5 ${statusClass} rounded font-bold uppercase">${inc.status}</span></td>
+                <td class="p-4 text-right">${actionHtml}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById('incidents-tbody').innerHTML = '<tr><td colspan="8" class="p-4 text-center text-red-500">Failed to load incidents.</td></tr>';
+    });
+}
+
+function assignIncidentStaff(incidentId, staffId) {
+    if (!staffId) return;
+    const token = localStorage.getItem('access_token');
+    fetch(`/api/v1/incidents/${incidentId}/assign/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ staff_id: staffId })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success') {
+            showToast("Incident successfully assigned to patrol staff.", "success");
+            loadIncidents();
+        } else {
+            showToast(res.message || "Failed to assign staff.", "danger");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        showToast("Error assigning staff.", "danger");
+    });
+}
+
+function resolveIncident(incidentId) {
+    const token = localStorage.getItem('access_token');
+    fetch(`/api/v1/incidents/${incidentId}/resolve/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success') {
+            showToast("Incident successfully resolved.", "success");
+            loadIncidents();
+        } else {
+            showToast(res.message || "Failed to resolve incident.", "danger");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        showToast("Error resolving incident.", "danger");
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadSecurityStaff().then(() => {
+        loadIncidents();
+    });
+});
+</script>
+{% endblock %}
 {% endblock %}

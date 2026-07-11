@@ -14,23 +14,7 @@
 
     <!-- Career List -->
     <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4" id="careers-list">
-        <!-- Card 1 -->
-        <div class="p-4 bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/50 rounded-2xl flex justify-between items-center text-xs career-card"
-             data-title="Library Assistant Coordinator"
-             data-dept="University Library Dept"
-             data-class="Campus Work-Study"
-             data-wage="$18.00/hr"
-             data-location="Science Campus"
-             data-desc="Assist librarians in digital catalog management, book return logs, and front-desk student guidance. 15 hours per week.">
-            <div>
-                <h4 class="font-bold text-sm text-slate-850 dark:text-white career-title">Library Assistant Coordinator</h4>
-                <p class="text-slate-400 mt-0.5 career-detail">Campus Work-Study | $18.00/hr</p>
-            </div>
-            <div class="flex gap-2">
-                <button onclick="openEditCareer(this)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 rounded-lg">Edit</button>
-                <button onclick="archiveCareer(this)" class="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg">Archive</button>
-            </div>
-        </div>
+        <p class="text-slate-400 py-4 text-center">Loading careers database...</p>
     </div>
 </div>
 
@@ -50,9 +34,10 @@
             <div>
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Job Classification</label>
                 <select id="edit-class" class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="Campus Work-Study">Campus Work-Study</option>
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
                     <option value="Internship">Internship</option>
-                    <option value="Off-Campus">Off-Campus Position</option>
+                    <option value="Contract">Contract</option>
                 </select>
             </div>
             <div>
@@ -77,23 +62,92 @@
 </div>
 
 <script>
-    let activeCareerCard = null;
+    let activeJobId = null;
 
-    function archiveCareer(btn) {
-        btn.closest('.career-card').remove();
-        showToast("Career posting archived successfully.", "danger");
+    function fetchJobs() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        fetch('/api/v1/jobs/', {
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            const container = document.getElementById('careers-list');
+            container.innerHTML = '';
+            
+            const list = res.results || res.data || res;
+            if (!Array.isArray(list) || list.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 py-4 text-center">No active career postings.</p>';
+                return;
+            }
+
+            list.forEach(job => {
+                const card = document.createElement('div');
+                card.className = "p-4 bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-800/50 rounded-2xl flex justify-between items-center text-xs career-card";
+                card.setAttribute('data-id', job.id);
+                card.setAttribute('data-title', job.title);
+                card.setAttribute('data-company', job.company);
+                card.setAttribute('data-type', job.type);
+                card.setAttribute('data-salary', job.salary);
+                card.setAttribute('data-location', job.location);
+                card.setAttribute('data-description', job.description);
+
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-850 dark:text-white career-title">${job.title}</h4>
+                        <p class="text-slate-450 dark:text-slate-400 mt-0.5 career-detail">${job.company} | ${job.type} | ${job.salary || 'Unpaid/No Salary Listed'}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openEditCareer(${job.id})" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-350 rounded-lg">Edit</button>
+                        <button onclick="deleteCareer(${job.id})" class="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg">Archive</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('careers-list').innerHTML = '<p class="text-red-500 py-4 text-center">Failed to load careers database.</p>';
+        });
     }
 
-    function openEditCareer(btn) {
-        const card = btn.closest('.career-card');
-        activeCareerCard = card;
+    function deleteCareer(jobId) {
+        if (!confirm("Are you sure you want to delete/archive this career post?")) return;
+        const token = localStorage.getItem('access_token');
+        fetch(`/api/v1/jobs/${jobId}/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        })
+        .then(res => {
+            if (res.ok) {
+                showToast("Career posting archived successfully.", "danger");
+                fetchJobs();
+            } else {
+                showToast("Failed to archive career post.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error archiving career post.", "danger");
+        });
+    }
+
+    function openEditCareer(jobId) {
+        activeJobId = jobId;
+        const card = document.querySelector(`.career-card[data-id="${jobId}"]`);
+        if (!card) return;
 
         document.getElementById('edit-title').value = card.getAttribute('data-title');
-        document.getElementById('edit-dept').value = card.getAttribute('data-dept');
-        document.getElementById('edit-class').value = card.getAttribute('data-class');
-        document.getElementById('edit-wage').value = card.getAttribute('data-wage');
+        document.getElementById('edit-dept').value = card.getAttribute('data-company');
+        document.getElementById('edit-class').value = card.getAttribute('data-type');
+        document.getElementById('edit-wage').value = card.getAttribute('data-salary');
         document.getElementById('edit-location').value = card.getAttribute('data-location');
-        document.getElementById('edit-desc').value = card.getAttribute('data-desc');
+        document.getElementById('edit-desc').value = card.getAttribute('data-description');
 
         document.getElementById('edit-career-modal').classList.remove('hidden');
     }
@@ -104,27 +158,50 @@
 
     function saveEditCareer(e) {
         e.preventDefault();
-        if(!activeCareerCard) return;
+        if (!activeJobId) return;
 
         const title = document.getElementById('edit-title').value;
-        const dept = document.getElementById('edit-dept').value;
-        const classification = document.getElementById('edit-class').value;
-        const wage = document.getElementById('edit-wage').value;
+        const company = document.getElementById('edit-dept').value;
+        const type = document.getElementById('edit-class').value;
+        const salary = document.getElementById('edit-wage').value;
         const location = document.getElementById('edit-location').value;
-        const desc = document.getElementById('edit-desc').value;
+        const description = document.getElementById('edit-desc').value;
 
-        activeCareerCard.setAttribute('data-title', title);
-        activeCareerCard.setAttribute('data-dept', dept);
-        activeCareerCard.setAttribute('data-class', classification);
-        activeCareerCard.setAttribute('data-wage', wage);
-        activeCareerCard.setAttribute('data-location', location);
-        activeCareerCard.setAttribute('data-desc', desc);
-
-        activeCareerCard.querySelector('.career-title').textContent = title;
-        activeCareerCard.querySelector('.career-detail').textContent = `${classification} | ${wage}`;
-
-        closeEditCareerModal();
-        showToast("Career posting updated successfully!", "success");
+        const token = localStorage.getItem('access_token');
+        fetch(`/api/v1/jobs/${activeJobId}/`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                title: title,
+                company: company,
+                type: type,
+                salary: salary,
+                location: location,
+                description: description,
+                requirements: "See description"
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.id || (res.title && !res.errors)) {
+                closeEditCareerModal();
+                showToast("Career posting updated successfully!", "success");
+                fetchJobs();
+            } else {
+                showToast("Failed to update career post.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error updating career post.", "danger");
+        });
     }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        fetchJobs();
+    });
 </script>
 {% endblock %}

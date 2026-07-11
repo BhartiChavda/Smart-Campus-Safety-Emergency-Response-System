@@ -1,0 +1,11 @@
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import EmergencyContactViewSet, StudentDashboardView
+
+router = DefaultRouter()
+router.register(r'contacts', EmergencyContactViewSet, basename='emergency-contact')
+
+urlpatterns = [
+    path('', include(router.urls)),
+    path('dashboard/', StudentDashboardView.as_view(), name='student_dashboard'),
+]

@@ -73,4 +73,60 @@
         </form>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+    document.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const role = document.querySelector('input[name="role"]:checked').value;
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const username = email.split('@')[0];
+        
+        const payload = {
+            username,
+            email,
+            full_name: name,
+            role,
+            password,
+            confirm_password: password
+        };
+        
+        try {
+            const response = await fetch('/api/v1/auth/register/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(payload)
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showToast("Registration successful! Code sent to your email.", "success");
+                sessionStorage.setItem('registered_email', email);
+                setTimeout(() => {
+                    window.location.href = `/auth/otp/?email=${encodeURIComponent(email)}`;
+                }, 1500);
+            } else {
+                let errorMsg = data.message || "Registration failed.";
+                if (data.errors) {
+                    const firstKey = Object.keys(data.errors)[0];
+                    const firstError = data.errors[firstKey];
+                    errorMsg = Array.isArray(firstError) ? firstError[0] : firstError;
+                }
+                showToast(errorMsg, "danger");
+            }
+        } catch (error) {
+            console.error(error);
+            showToast("Network error. Please try again.", "danger");
+        }
+    });
+</script>
 {% endblock %}
+{% endblock %}
+

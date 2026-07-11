@@ -113,7 +113,62 @@
 </div>
 
 <script>
+    let activeUserId = null;
     let activeUserRow = null;
+
+    function fetchUsers() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        fetch('/api/v1/auth/users/', {
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                renderUsers(res.data);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to load users.", "danger");
+        });
+    }
+
+    function renderUsers(users) {
+        const tbody = document.getElementById('users-tbody');
+        tbody.innerHTML = '';
+
+        users.forEach(user => {
+            let roleName = user.role || 'student';
+            let badgeClass = "bg-blue-500/10 text-blue-500 border border-blue-500/20";
+            if (roleName === 'security') badgeClass = "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20";
+            else if (roleName === 'parent') badgeClass = "bg-purple-500/10 text-purple-500 border border-purple-500/20";
+            else if (roleName === 'admin') badgeClass = "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20";
+
+            const row = document.createElement('tr');
+            row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
+            row.setAttribute('data-user-id', user.id);
+            row.innerHTML = `
+                <td class="p-4 font-bold user-fullname-cell">${user.full_name || user.username || 'N/A'}</td>
+                <td class="p-4 user-email-cell">${user.email || 'N/A'}</td>
+                <td class="p-4"><span class="px-2.5 py-0.5 ${badgeClass} rounded font-bold uppercase user-role-badge">${roleName}</span></td>
+                <td class="p-4 text-slate-400 user-detail-cell">${user.department || 'N/A'} | ${user.phone_number || 'No contact'}</td>
+                <td class="p-4 text-right flex justify-end gap-2">
+                    <button onclick="editUser(this)" class="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+                    <button onclick="deleteUser(this)" class="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        lucide.createIcons();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        fetchUsers();
+    });
 
     function openCreateUserModal() {
         document.getElementById('create-user-modal').classList.remove('hidden');
@@ -121,63 +176,68 @@
     function closeCreateUserModal() {
         document.getElementById('create-user-modal').classList.add('hidden');
     }
+
     function saveNewUser() {
         const name = document.getElementById('add-uname').value;
         const email = document.getElementById('add-uemail').value;
-        const role = document.getElementById('add-urole').value;
+        const role = document.getElementById('add-urole').value.toLowerCase();
 
-        if(!name || !email) {
+        if (!name || !email) {
             showToast("Fill in name and email details", "warning");
             return;
         }
 
-        let badgeClass = "bg-blue-500/10 text-blue-500 border border-blue-500/20";
-        if (role === 'Security') badgeClass = "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20";
-        else if (role === 'Parent') badgeClass = "bg-purple-500/10 text-purple-500 border border-purple-500/20";
-        else if (role === 'Admin') badgeClass = "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20";
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
 
-        const tbody = document.getElementById('users-tbody');
-        const row = document.createElement('tr');
-        row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
-        row.innerHTML = `
-            <td class="p-4 font-bold">${name}</td>
-            <td class="p-4">${email}</td>
-            <td class="p-4"><span class="px-2.5 py-0.5 ${badgeClass} rounded font-bold uppercase">${role}</span></td>
-            <td class="p-4 text-slate-400">Custom user addition</td>
-            <td class="p-4 text-right flex justify-end gap-2">
-                <button onclick="editUser(this)" class="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
-                <button onclick="deleteUser(this)" class="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-            </td>
-        `;
-        tbody.appendChild(row);
-        lucide.createIcons();
-        closeCreateUserModal();
-        showToast("New user successfully registered.", "success");
-    }
-
-    function deleteUser(btn) {
-        btn.closest('tr').remove();
-        showToast("User record deleted.", "danger");
+        fetch('/api/v1/auth/users/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                full_name: name,
+                email: email,
+                role: role
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("New user successfully registered.", "success");
+                closeCreateUserModal();
+                fetchUsers();
+                document.getElementById('add-uname').value = '';
+                document.getElementById('add-uemail').value = '';
+            } else {
+                const errMsg = res.errors ? Object.values(res.errors).flat().join(" ") : (res.message || "Registration failed");
+                showToast(errMsg, "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to create user.", "danger");
+        });
     }
 
     function editUser(btn) {
         const row = btn.closest('tr');
         activeUserRow = row;
+        activeUserId = row.getAttribute('data-user-id');
 
-        const cells = row.getElementsByTagName('td');
-        const name = cells[0].textContent.trim();
-        const email = cells[1].textContent.trim();
-        const roleSpan = cells[2].querySelector('span');
-        const role = roleSpan ? roleSpan.textContent.trim().toUpperCase() : 'STUDENT';
+        const name = row.querySelector('.user-fullname-cell').textContent.trim();
+        const email = row.querySelector('.user-email-cell').textContent.trim();
+        const role = row.querySelector('.user-role-badge').textContent.trim().toLowerCase();
 
         document.getElementById('edit-uname').value = name;
         document.getElementById('edit-uemail').value = email;
 
         const select = document.getElementById('edit-urole');
-        if (role === 'STUDENT') select.value = 'Student';
-        else if (role === 'SECURITY') select.value = 'Security';
-        else if (role === 'PARENT') select.value = 'Parent';
-        else if (role === 'ADMIN') select.value = 'Admin';
+        if (role === 'student') select.value = 'Student';
+        else if (role === 'security') select.value = 'Security';
+        else if (role === 'parent') select.value = 'Parent';
+        else if (role === 'admin') select.value = 'Admin';
 
         document.getElementById('edit-user-modal').classList.remove('hidden');
     }
@@ -187,30 +247,77 @@
     }
 
     function saveEditUser() {
-        if(!activeUserRow) return;
+        if (!activeUserId) return;
 
         const name = document.getElementById('edit-uname').value;
         const email = document.getElementById('edit-uemail').value;
-        const role = document.getElementById('edit-urole').value;
+        const role = document.getElementById('edit-urole').value.toLowerCase();
 
-        if(!name || !email) {
+        if (!name || !email) {
             showToast("Fill in name and email details", "warning");
             return;
         }
 
-        const cells = activeUserRow.getElementsByTagName('td');
-        cells[0].textContent = name;
-        cells[1].textContent = email;
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
 
-        let badgeClass = "bg-blue-500/10 text-blue-500 border border-blue-500/20";
-        if (role === 'Security') badgeClass = "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20";
-        else if (role === 'Parent') badgeClass = "bg-purple-500/10 text-purple-500 border border-purple-500/20";
-        else if (role === 'Admin') badgeClass = "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20";
+        fetch(`/api/v1/auth/users/${activeUserId}/`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                full_name: name,
+                email: email,
+                role: role
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("User details successfully updated.", "success");
+                closeEditUserModal();
+                fetchUsers();
+            } else {
+                const errMsg = res.errors ? Object.values(res.errors).flat().join(" ") : (res.message || "Update failed");
+                showToast(errMsg, "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to update user.", "danger");
+        });
+    }
 
-        cells[2].innerHTML = `<span class="px-2.5 py-0.5 ${badgeClass} rounded font-bold uppercase">${role}</span>`;
+    function deleteUser(btn) {
+        const row = btn.closest('tr');
+        const userId = row.getAttribute('data-user-id');
+        if (!userId) return;
 
-        closeEditUserModal();
-        showToast("User details successfully updated.", "success");
+        if (!confirm("Are you sure you want to delete this user?")) return;
+
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        fetch(`/api/v1/auth/users/${userId}/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + token
+            }
+        })
+        .then(res => {
+            if (res.ok) {
+                showToast("User record deleted.", "danger");
+                fetchUsers();
+            } else {
+                showToast("Failed to delete user.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to delete user.", "danger");
+        });
     }
 </script>
 {% endblock %}

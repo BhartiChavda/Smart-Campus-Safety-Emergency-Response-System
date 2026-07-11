@@ -1,0 +1,9 @@
+from django.apps import AppConfig
+
+class EmergencyConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'emergency'
+
+    def ready(self):
+        import emergency.signals
+        import emergency.services # import to register any hooks

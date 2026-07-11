@@ -8,6 +8,9 @@ def index(request):
 def login_view(request):
     return render(request, 'authentication/login.html', {'hide_navigation': True})
 
+def admin_login_view(request):
+    return render(request, 'authentication/admin_login.html', {'hide_navigation': True})
+
 def register_view(request):
     return render(request, 'authentication/register.html', {'hide_navigation': True})
 
@@ -127,3 +130,10 @@ def admin_add_career(request):
 
 def admin_add_scholarship(request):
     return render(request, 'admin_panel/add_scholarship.html')
+
+def student_universities(request):
+    return render(request, 'student/universities.html')
+
+def admin_universities(request):
+    return render(request, 'admin_panel/universities.html')
+

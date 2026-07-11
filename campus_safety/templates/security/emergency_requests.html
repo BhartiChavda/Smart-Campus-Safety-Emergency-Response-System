@@ -54,11 +54,41 @@
 </div>
 
 <script>
-    function actionRequest(cardId, action) {
-        showToast(`SOS alert marked as: ${action}`, action === 'Accepted' ? 'success' : 'warning');
-        document.getElementById(cardId).remove();
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadEmergencyRequests();
+    });
+
+    function loadEmergencyRequests() {
+        fetch('/api/v1/security/dashboard/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const { assigned_sos, unassigned_sos } = res.data;
+                renderList(assigned_sos, unassigned_sos);
+            }
+        })
+        .catch(err => {
+            console.error("Error loading emergency requests:", err);
+            showToast("Failed to fetch emergency requests.", "error");
+        });
+    }
+
+    function renderList(assigned, unassigned) {
         const list = document.getElementById('emergency-requests-list');
-        if(list.children.length === 0) {
+        const allAlerts = [...unassigned, ...assigned];
+
+        if (allAlerts.length === 0) {
             list.innerHTML = `
                 <div class="text-center py-12 text-slate-400">
                     <i data-lucide="radio-off" class="w-12 h-12 mx-auto mb-3 opacity-30"></i>
@@ -66,7 +96,74 @@
                 </div>
             `;
             lucide.createIcons();
+            return;
         }
+
+        list.innerHTML = allAlerts.map(sos => {
+            const isAssigned = (sos.assigned_staff !== null);
+            const statusBadge = isAssigned 
+                ? `<span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold text-[9px] rounded uppercase">Assigned (In Progress)</span>`
+                : `<span class="px-2.5 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold text-[9px] rounded uppercase">Unassigned (Pending)</span>`;
+
+            const actionButtons = isAssigned 
+                ? `<button onclick="actionRequest(${sos.id}, 'Resolved')" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-500/20">Mark Resolved</button>`
+                : `<button onclick="actionRequest(${sos.id}, 'Accepted')" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-500/20">Accept Alert</button>
+                   <button onclick="actionRequest(${sos.id}, 'Cancelled')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all">Dismiss</button>`;
+
+            return `
+                <div class="glass p-6 rounded-3xl border border-red-500/20 bg-gradient-to-r from-red-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6" id="req-card-${sos.id}">
+                    <div class="space-y-3 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-[9px] rounded uppercase">${sos.emergency_type}</span>
+                            ${statusBadge}
+                            <span class="text-xs font-mono font-bold text-slate-400">${sos.address || 'Campus Location'}</span>
+                        </div>
+                        <h3 class="font-extrabold text-lg">Student: ${sos.student ? (sos.student.full_name || sos.student.username) : 'Anonymous'}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">${sos.description || 'No additional description provided.'}</p>
+                        <div class="grid grid-cols-2 gap-4 text-[11px] text-slate-400">
+                            <p><strong>Phone:</strong> ${sos.student ? (sos.student.phone_number || 'N/A') : 'N/A'}</p>
+                            <p><strong>GPS coords:</strong> ${sos.latitude} N, ${sos.longitude} E</p>
+                        </div>
+                    </div>
+                    <div class="flex md:flex-col justify-end gap-2 md:w-44">
+                        ${actionButtons}
+                    </div>
+                </div>
+            `;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function actionRequest(id, action) {
+        let url = `/api/v1/emergency/sos/${id}/update-status/`;
+        let body = { status: action };
+
+        if (action === 'Accepted') {
+            url = `/api/v1/emergency/sos/${id}/assign-security/`;
+            body = {};
+        }
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: Object.keys(body).length > 0 ? JSON.stringify(body) : undefined
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast(`SOS alert marked as: ${action}`, action === 'Accepted' || action === 'Resolved' ? 'success' : 'warning');
+                loadEmergencyRequests();
+            } else {
+                showToast("Action failed: " + res.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error("Error executing emergency action:", err);
+            showToast("Server error during action execution.", "error");
+        });
     }
 </script>
 {% endblock %}

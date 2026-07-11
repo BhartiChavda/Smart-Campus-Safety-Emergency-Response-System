@@ -116,6 +116,53 @@
 </div>
 
 <script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    // Load profile on start
+    document.addEventListener("DOMContentLoaded", () => {
+        fetchProfile();
+    });
+
+    function fetchProfile() {
+        fetch('/api/v1/auth/profile/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const user = res.data;
+                populateUI(user);
+            }
+        })
+        .catch(err => console.error("Error fetching profile:", err));
+    }
+
+    function populateUI(user) {
+        document.getElementById('profile-name').textContent = user.full_name || user.username || "";
+        document.getElementById('profile-role').textContent = 'Rank: ' + (user.department || 'Officer');
+        document.getElementById('profile-badge').textContent = 'Badge ID: ' + (user.academic_year || '#N/A');
+        document.getElementById('profile-username').textContent = user.username || "";
+        document.getElementById('profile-email').textContent = user.email || "";
+        document.getElementById('profile-shift').textContent = user.shift || "Not Assigned";
+        document.getElementById('profile-zone').textContent = user.zone || "Not Assigned";
+        document.getElementById('profile-supervisor').textContent = user.supervisor || "Not Assigned";
+        document.getElementById('profile-radio').textContent = user.radio || "Not Assigned";
+
+        if (user.profile_image) {
+            document.getElementById('profile-img').src = user.profile_image;
+            document.querySelectorAll('.dynamic-avatar').forEach(img => {
+                img.src = user.profile_image;
+            });
+        }
+    }
+
     function triggerImgUpload() {
         document.getElementById('profile-img-file').click();
     }
@@ -123,16 +170,29 @@
     function previewImg(event) {
         const file = event.target.files[0];
         if (file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('profile-img').src = e.target.result;
-                const topbarAvatars = document.querySelectorAll('img[alt="User Profile"]');
-                topbarAvatars.forEach(img => {
-                    img.src = e.target.result;
-                });
-                showToast("Profile image updated successfully.", "success");
-            }
-            reader.readAsDataURL(file);
+            const formData = new FormData();
+            formData.append('profile_image', file);
+
+            fetch('/api/v1/auth/profile/', {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    showToast("Profile image uploaded and updated successfully.", "success");
+                    populateUI(res.data);
+                } else {
+                    showToast("Failed to upload profile image.", "error");
+                }
+            })
+            .catch(err => {
+                console.error("Error uploading profile image:", err);
+                showToast("Server error uploading profile image.", "error");
+            });
         }
     }
 
@@ -157,39 +217,64 @@
     function saveProfileUpdate(e) {
         e.preventDefault();
 
-        const name = document.getElementById('input-name').value.trim();
-        const username = document.getElementById('input-username').value.trim();
-        const email = document.getElementById('input-email').value.trim();
+        const data = {
+            full_name: document.getElementById('input-name').value.trim(),
+            department: document.getElementById('input-role').value.trim(),
+            academic_year: document.getElementById('input-role').value.trim(), // Repurpose academic_year as Rank ID if needed, or keep department
+            shift: document.getElementById('input-shift').value.trim(),
+            zone: document.getElementById('input-zone').value.trim(),
+            supervisor: document.getElementById('input-supervisor').value.trim(),
+            radio: document.getElementById('input-radio').value.trim()
+        };
+
         const password = document.getElementById('input-password').value;
-        const role = document.getElementById('input-role').value.trim();
-        const shift = document.getElementById('input-shift').value.trim();
-        const zone = document.getElementById('input-zone').value.trim();
-        const supervisor = document.getElementById('input-supervisor').value.trim();
-        const radio = document.getElementById('input-radio').value.trim();
 
-        // Update profile labels
-        document.getElementById('profile-name').textContent = name;
-        document.getElementById('profile-username').textContent = username;
-        document.getElementById('profile-email').textContent = email;
-        document.getElementById('profile-role').textContent = 'Rank: ' + role;
-        document.getElementById('profile-shift').textContent = shift;
-        document.getElementById('profile-zone').textContent = zone;
-        document.getElementById('profile-supervisor').textContent = supervisor;
-        document.getElementById('profile-radio').textContent = radio;
-
-        // Update global sidebar/navbar text elements
-        const navbarPName = document.querySelector('button[onclick="toggleProfileMenu()"] p.text-xs');
-        if (navbarPName) navbarPName.textContent = name;
-
-        const sidebarPName = document.querySelector('aside p.text-sm.font-bold');
-        if (sidebarPName) sidebarPName.textContent = name;
-
-        closeProfileUpdateModal();
+        // If password is provided, we can update it
         if (password) {
-            showToast("Profile and password updated successfully.", "success");
-        } else {
-            showToast("Profile details updated successfully.", "success");
+            // Put request to change password or auth endpoint
+            fetch('/api/v1/auth/change-password/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    old_password: prompt("Please confirm your current password to proceed:"),
+                    new_password: password,
+                    confirm_password: password
+                })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'error') {
+                    showToast("Password update failed: " + res.message, "error");
+                }
+            });
         }
+
+        // Put request for general fields
+        fetch('/api/v1/auth/profile/', {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                showToast("Profile details updated successfully.", "success");
+                populateUI(res.data);
+                closeProfileUpdateModal();
+            } else {
+                showToast("Failed to update profile details.", "error");
+            }
+        })
+        .catch(err => {
+            console.error("Error updating profile:", err);
+            showToast("Server error updating profile.", "error");
+        });
     }
 </script>
 {% endblock %}

@@ -184,6 +184,253 @@
         </div>
     </div>
 
+    <!-- Huge SOS Alert Modal for Admins -->
+    <div id="admin-sos-modal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-red-950/90 backdrop-blur-md p-4">
+        <div class="glass max-w-xl w-full rounded-3xl p-8 border-4 border-red-500 shadow-2xl flex flex-col items-center text-center space-y-6">
+            <div class="w-20 h-20 rounded-full bg-red-600/20 border-4 border-red-500 flex items-center justify-center animate-bounce">
+                <i data-lucide="alert-triangle" class="w-12 h-12 text-red-500"></i>
+            </div>
+            <div class="space-y-2">
+                <h2 class="text-3xl font-extrabold text-white uppercase tracking-wider animate-pulse">CRITICAL SOS ALERT RAISED!</h2>
+                <p class="text-sm text-red-200">A student has initiated an emergency distress beacon. Dispatch immediate assistance!</p>
+            </div>
+            
+            <div class="w-full bg-black/40 border border-white/10 rounded-2xl p-5 text-left space-y-2 text-xs">
+                <div class="flex justify-between border-b border-white/10 pb-1.5">
+                    <span class="text-slate-400">Student Name</span>
+                    <span id="sos-modal-student" class="font-bold text-white">Loading...</span>
+                </div>
+                <div class="flex justify-between border-b border-white/10 pb-1.5">
+                    <span class="text-slate-400">Emergency Type</span>
+                    <span id="sos-modal-type" class="font-bold text-red-400 uppercase">Loading...</span>
+                </div>
+                <div class="flex justify-between border-b border-white/10 pb-1.5">
+                    <span class="text-slate-400">Address / Location</span>
+                    <span id="sos-modal-address" class="font-bold text-white">Loading...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Time Raised</span>
+                    <span id="sos-modal-time" class="font-mono text-white">Loading...</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3 w-full">
+                <button onclick="acknowledgeAndGoToSOS()" class="flex-1 py-3 bg-white hover:bg-slate-100 text-red-600 font-extrabold rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all">Go to Alerts Manager</button>
+                <button onclick="dismissSOSAlertModal()" class="py-3 px-6 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    @keyframes pulse-danger {
+        0%, 100% { background-color: rgba(69, 10, 10, 0.9); }
+        50% { background-color: rgba(153, 27, 27, 0.95); }
+    }
+    .animate-pulse-danger {
+        animation: pulse-danger 1.5s infinite !important;
+    }
+    </style>
+
+    <script>
+        let sirenInterval = null;
+        let audioCtx = null;
+        let osc = null;
+        let gainNode = null;
+
+        function startSirenSound() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.connect(audioCtx.destination);
+                
+                osc = audioCtx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.connect(gainNode);
+                osc.start();
+                
+                let count = 0;
+                sirenInterval = setInterval(() => {
+                    if (!osc) return;
+                    const freq = count % 2 === 0 ? 800 : 500;
+                    osc.frequency.exponentialRampToValueAtTime(freq, audioCtx.currentTime + 0.35);
+                    count++;
+                }, 400);
+            } catch(e) {
+                console.warn("Web Audio API warning:", e);
+            }
+        }
+
+        function stopSirenSound() {
+            if (sirenInterval) {
+                clearInterval(sirenInterval);
+                sirenInterval = null;
+            }
+            if (osc) {
+                try { osc.stop(); } catch(e){}
+                osc = null;
+            }
+            if (audioCtx) {
+                try { audioCtx.close(); } catch(e){}
+                audioCtx = null;
+            }
+        }
+
+        const acknowledgedAlerts = new Set();
+        let alertPollInterval = null;
+
+        function startSOSAlertPolling() {
+            if (alertPollInterval) return;
+            
+            const pollFunc = () => {
+                const token = localStorage.getItem('access_token');
+                if (!token) return;
+                
+                fetch('/api/v1/emergency/sos/', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(res => res.json())
+                .then(res => {
+                    const list = res.results || res.data || (Array.isArray(res) ? res : []);
+                    if (Array.isArray(list)) {
+                        const pendingAlert = list.find(a => a.status === 'Pending' && !acknowledgedAlerts.has(a.id));
+                        if (pendingAlert) {
+                            showSOSAlertModal(pendingAlert);
+                        } else {
+                            const modal = document.getElementById('admin-sos-modal');
+                            if (modal && !modal.classList.contains('hidden')) {
+                                const activeAlertId = modal.getAttribute('data-alert-id');
+                                const stillActive = list.some(a => a.id == activeAlertId && a.status === 'Pending');
+                                if (!stillActive) {
+                                    dismissSOSAlertModal();
+                                }
+                            }
+                        }
+                    }
+                })
+                .catch(err => console.error("SOS polling error:", err));
+            };
+            
+            pollFunc();
+            alertPollInterval = setInterval(pollFunc, 5000);
+        }
+
+        function showSOSAlertModal(alert) {
+            const modal = document.getElementById('admin-sos-modal');
+            modal.setAttribute('data-alert-id', alert.id);
+            modal.classList.remove('hidden');
+            modal.classList.add('animate-pulse-danger');
+            
+            const studentName = alert.student ? (alert.student.full_name || alert.student.username) : "Unknown Student";
+            document.getElementById('sos-modal-student').textContent = studentName;
+            document.getElementById('sos-modal-type').textContent = alert.emergency_type || "SOS Emergency";
+            document.getElementById('sos-modal-address').textContent = alert.address || `Coordinates: (${alert.latitude}, ${alert.longitude})`;
+            
+            const timeStr = alert.created_at ? new Date(alert.created_at).toLocaleTimeString() : new Date().toLocaleTimeString();
+            document.getElementById('sos-modal-time').textContent = timeStr;
+            
+            startSirenSound();
+            lucide.createIcons();
+        }
+
+        function dismissSOSAlertModal() {
+            const modal = document.getElementById('admin-sos-modal');
+            const alertId = modal.getAttribute('data-alert-id');
+            if (alertId) {
+                acknowledgedAlerts.add(parseInt(alertId));
+            }
+            modal.classList.add('hidden');
+            modal.classList.remove('animate-pulse-danger');
+            stopSirenSound();
+        }
+
+        function acknowledgeAndGoToSOS() {
+            dismissSOSAlertModal();
+            window.location.href = "/admin-panel/emergency-alerts/";
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const path = window.location.pathname;
+            const requiresAuth = path.includes('/student/') || path.includes('/security/') || path.includes('/admin-panel/');
+            
+            if (requiresAuth) {
+                const token = localStorage.getItem('access_token');
+                if (!token) {
+                    window.location.href = '/auth/login/';
+                    return;
+                }
+                
+                // Fetch profile details from backend
+                fetch('/api/v1/auth/profile/', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (response.status === 401) {
+                        localStorage.removeItem('access_token');
+                        localStorage.removeItem('user');
+                        window.location.href = '/auth/login/';
+                        throw new Error("Unauthorized");
+                    }
+                    return response.json();
+                })
+                .then(res => {
+                    if (res.status === 'success' && res.data) {
+                        const user = res.data;
+                        localStorage.setItem('user', JSON.stringify(user));
+                        
+                        // Update field elements
+                        document.querySelectorAll('[data-dynamic-field="full_name"]').forEach(el => {
+                            el.textContent = user.full_name || user.username || "";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="email"]').forEach(el => {
+                            el.textContent = user.email || "";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="department"]').forEach(el => {
+                            el.textContent = user.department || "General";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="academic_year"]').forEach(el => {
+                            el.textContent = user.academic_year || "N/A";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="blood_group"]').forEach(el => {
+                            el.textContent = user.blood_group || "N/A";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="phone_number"]').forEach(el => {
+                            el.textContent = user.phone_number || "N/A";
+                        });
+                        document.querySelectorAll('[data-dynamic-field="address"]').forEach(el => {
+                            el.textContent = user.address || "N/A";
+                        });
+                        
+                        // Update avatars
+                        document.querySelectorAll('.dynamic-avatar').forEach(img => {
+                            if (user.profile_image) {
+                                img.src = user.profile_image;
+                            } else {
+                                img.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop';
+                            }
+                        });
+
+                        // Start active SOS polling for administrators
+                        if (user.role === 'admin' || user.is_superuser) {
+                            startSOSAlertPolling();
+                        }
+                    }
+                })
+                .catch(err => console.error("Profile sync failed:", err));
+            }
+        });
+    </script>
+
     <!-- Initialize Lucide Icons -->
     <script>
         lucide.createIcons();

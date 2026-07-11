@@ -62,13 +62,147 @@
 </div>
 
 <script>
-    function resolveReport(button) {
-        showToast("Incident report successfully marked as RESOLVED.", "success");
-        const row = button.closest('tr');
-        row.style.opacity = '0.4';
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    let incidentsData = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadIncidents();
+
+        // Setup filter/search listeners
+        document.getElementById('report-search').addEventListener('input', applyFilters);
+        document.getElementById('report-status-filter').addEventListener('change', applyFilters);
+    });
+
+    function loadIncidents() {
+        fetch('/api/v1/incidents/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            // DRF response can be an array directly or nested in data
+            if (Array.isArray(res)) {
+                incidentsData = res;
+            } else if (res.status === 'success' && Array.isArray(res.data)) {
+                incidentsData = res.data;
+            } else if (Array.isArray(res.results)) {
+                incidentsData = res.results;
+            }
+            renderTable(incidentsData);
+        })
+        .catch(err => {
+            console.error("Error fetching incidents:", err);
+            showToast("Failed to load incident reports.", "error");
+        });
+    }
+
+    function renderTable(data) {
+        const tbody = document.querySelector('table tbody');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="p-8 text-center text-slate-400">
+                        No incident reports found matching the criteria.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = data.map(inc => {
+            const dateStr = new Date(inc.created_at).toLocaleString();
+            const reporter = inc.anonymous ? 'Anonymous' : (inc.student ? (inc.student.full_name || inc.student.username) : 'Anonymous');
+            
+            let severityBadge = '';
+            if (inc.severity === 'HIGH' || inc.severity === 'CRITICAL') {
+                severityBadge = `<span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 rounded font-bold uppercase">${inc.severity}</span>`;
+            } else if (inc.severity === 'MEDIUM') {
+                severityBadge = `<span class="px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded font-bold uppercase">MEDIUM</span>`;
+            } else {
+                severityBadge = `<span class="px-2 py-0.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 rounded font-bold uppercase">${inc.severity || 'LOW'}</span>`;
+            }
+
+            let actionBtn = '';
+            if (inc.status === 'Resolved') {
+                actionBtn = `<span class="text-emerald-500 font-bold text-[11px] flex items-center justify-end gap-1"><i data-lucide="check-circle" class="w-4 h-4"></i> Resolved</span>`;
+            } else {
+                actionBtn = `<button onclick="resolveReport(${inc.id}, this)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold transition-all">Resolve</button>`;
+            }
+
+            return `
+                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20" id="inc-row-${inc.id}">
+                    <td class="p-4 font-bold text-slate-700 dark:text-slate-200 capitalize">${inc.category || 'General'}</td>
+                    <td class="p-4 max-w-xs">
+                        <div class="font-bold text-slate-800 dark:text-white truncate">${inc.title || 'Untitled Report'}</div>
+                        <div class="text-slate-400 text-[10px] truncate mt-0.5">${inc.description || ''}</div>
+                    </td>
+                    <td class="p-4 text-slate-600 dark:text-slate-350">${inc.location || 'N/A'}</td>
+                    <td class="p-4">${severityBadge}</td>
+                    <td class="p-4 text-slate-500 dark:text-slate-400 font-medium">${reporter}</td>
+                    <td class="p-4 text-slate-400">${dateStr}</td>
+                    <td class="p-4 text-right">${actionBtn}</td>
+                </tr>
+            `;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function applyFilters() {
+        const search = document.getElementById('report-search').value.toLowerCase();
+        const statusFilter = document.getElementById('report-status-filter').value;
+
+        const filtered = incidentsData.filter(inc => {
+            const matchesSearch = !search || 
+                (inc.title && inc.title.toLowerCase().includes(search)) ||
+                (inc.description && inc.description.toLowerCase().includes(search)) ||
+                (inc.location && inc.location.toLowerCase().includes(search)) ||
+                (inc.category && inc.category.toLowerCase().includes(search));
+
+            const matchesStatus = statusFilter === 'all' || 
+                (statusFilter === 'pending' && inc.status !== 'Resolved') ||
+                (statusFilter === 'resolved' && inc.status === 'Resolved');
+
+            return matchesSearch && matchesStatus;
+        });
+
+        renderTable(filtered);
+    }
+
+    function resolveReport(id, button) {
         button.disabled = true;
-        button.innerText = "Resolved";
-        button.className = "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-lg font-bold cursor-not-allowed";
+        button.innerText = "Resolving...";
+
+        fetch(`/api/v1/incidents/${id}/resolve/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("Incident report successfully marked as RESOLVED.", "success");
+                loadIncidents(); // Reload the whole table
+            } else {
+                showToast("Failed to resolve incident: " + res.message, "error");
+                button.disabled = false;
+                button.innerText = "Resolve";
+            }
+        })
+        .catch(err => {
+            console.error("Error resolving incident:", err);
+            showToast("Server error resolving incident.", "error");
+            button.disabled = false;
+            button.innerText = "Resolve";
+        });
     }
 </script>
 {% endblock %}

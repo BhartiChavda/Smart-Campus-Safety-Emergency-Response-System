@@ -20,7 +20,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Total Students</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">4,820 Students</p>
+                <p id="stat-total-students" class="text-xl font-bold text-slate-800 dark:text-white">Loading...</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -29,7 +29,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Security Staff</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">18 Guards Active</p>
+                <p id="stat-security-staff" class="text-xl font-bold text-slate-800 dark:text-white">Loading...</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -38,7 +38,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active Emergencies</p>
-                <p class="text-xl font-bold text-red-500">1 SOS Dispatch</p>
+                <p id="stat-active-alerts" class="text-xl font-bold text-slate-800 dark:text-white">Loading...</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -47,7 +47,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Pending Reports</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">3 Incidents</p>
+                <p id="stat-pending-incidents" class="text-xl font-bold text-slate-800 dark:text-white">Loading...</p>
             </div>
         </div>
     </div>
@@ -80,23 +80,88 @@
                 <a href="/admin-panel/incidents/" class="text-xs text-blue-500 hover:underline font-semibold">View Logs</a>
             </div>
             
-            <div class="space-y-3 text-xs">
-                <div class="p-3 bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/40 dark:border-slate-800/40 rounded-xl flex justify-between items-center">
-                    <div>
-                        <p class="font-bold">Sparks near Chemical Gas Line</p>
-                        <p class="text-[10px] text-slate-400">Engineering Annex corridor</p>
-                    </div>
-                    <span class="px-2 py-0.5 bg-red-500/10 text-red-500 font-bold rounded">HIGH RISK</span>
-                </div>
-                <div class="p-3 bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/40 dark:border-slate-800/40 rounded-xl flex justify-between items-center">
-                    <div>
-                        <p class="font-bold">Student lost ID card at cafeteria</p>
-                        <p class="text-[10px] text-slate-400">Food Court entrance</p>
-                    </div>
-                    <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 font-bold rounded">RESOLVED</span>
-                </div>
+            <div class="space-y-3 text-xs" id="recent-incidents-container">
+                <p class="text-slate-400 py-4 text-center">Loading incident records...</p>
             </div>
         </div>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    
+    // Fetch stats
+    fetch('/api/v1/dashboard/analytics/', {
+        headers: {
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success' && res.data) {
+            const metrics = res.data.users_metrics;
+            const alerts = res.data.emergency_alerts;
+            const incidents = res.data.incidents;
+            
+            // Total Students
+            document.getElementById('stat-total-students').textContent = `${metrics.students || 0} Students`;
+            // Security Staff
+            document.getElementById('stat-security-staff').textContent = `${metrics.security_staff || 0} Guards Active`;
+            // Active Emergencies (Pending + Accepted + On The Way)
+            const activeAlerts = (alerts['Pending'] || 0) + (alerts['Accepted'] || 0) + (alerts['On The Way'] || 0);
+            document.getElementById('stat-active-alerts').textContent = `${activeAlerts} SOS Dispatch${activeAlerts !== 1 ? 'es' : ''}`;
+            if (activeAlerts > 0) {
+                document.getElementById('stat-active-alerts').className = "text-xl font-bold text-red-500 animate-pulse";
+            } else {
+                document.getElementById('stat-active-alerts').className = "text-xl font-bold text-slate-800 dark:text-white";
+            }
+            // Pending Incidents
+            document.getElementById('stat-pending-incidents').textContent = `${incidents['Pending'] || 0} Incident${incidents['Pending'] !== 1 ? 's' : ''}`;
+        }
+    })
+    .catch(err => console.error(err));
+
+    // Fetch recent incidents
+    fetch('/api/v1/incidents/', {
+        headers: {
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(res => res.json())
+    .then(res => {
+        const data = res.results || res.data || res;
+        const tbody = document.getElementById('recent-incidents-container');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        const list = Array.isArray(data) ? data.slice(0, 5) : [];
+        if (list.length === 0) {
+            tbody.innerHTML = '<p class="text-slate-400 py-4 text-center">No recent incident records.</p>';
+            return;
+        }
+        
+        list.forEach(inc => {
+            let badgeClass = "bg-blue-500/10 text-blue-500";
+            if (inc.severity === 'HIGH') badgeClass = "bg-red-500/10 text-red-500";
+            else if (inc.severity === 'MEDIUM') badgeClass = "bg-amber-500/10 text-amber-500";
+            
+            const item = document.createElement('div');
+            item.className = "p-3 bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/40 dark:border-slate-800/40 rounded-xl flex justify-between items-center";
+            item.innerHTML = `
+                <div>
+                    <p class="font-bold">${inc.title}</p>
+                    <p class="text-[10px] text-slate-400">${inc.location || 'N/A'}</p>
+                </div>
+                <span class="px-2 py-0.5 ${badgeClass} font-bold rounded uppercase">${inc.severity}</span>
+            `;
+            tbody.appendChild(item);
+        });
+    })
+    .catch(err => console.error(err));
+});
+</script>
+{% endblock %}
 {% endblock %}

@@ -71,9 +71,9 @@
         <!-- Profile Dropdown -->
         <div class="relative">
             <button onclick="toggleProfileMenu()" class="flex items-center gap-2 focus:outline-none">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="w-8 h-8 rounded-full border border-blue-500/50 object-cover shadow-md shadow-blue-500/10">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="dynamic-avatar w-8 h-8 rounded-full border border-blue-500/50 object-cover shadow-md shadow-blue-500/10">
                 <div class="hidden lg:block text-left">
-                    <p class="text-xs font-bold leading-none text-slate-800 dark:text-slate-200">Alex Carter</p>
+                    <p class="text-xs font-bold leading-none text-slate-800 dark:text-slate-200" data-dynamic-field="full_name">Alex Carter</p>
                     <p class="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">
                         {% if '/student/' in request.path %}Student{% elif '/security/' in request.path %}Security{% elif '/admin-panel/' in request.path %}Admin{% else %}User{% endif %}
                     </p>

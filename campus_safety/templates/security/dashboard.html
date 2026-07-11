@@ -30,7 +30,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active SOS Alarms</p>
-                <p class="text-xl font-bold text-red-500">1 Alarm Active</p>
+                <p class="text-xl font-bold text-red-500" id="active-sos-count">0 Active</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -39,7 +39,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Pending Reports</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">3 Incidents</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white" id="pending-incidents-count">0 Reports</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -48,7 +48,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Students Tracked</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">124 Online</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white" id="students-tracked-count">0 Tracked</p>
             </div>
         </div>
         <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
@@ -57,7 +57,7 @@
             </div>
             <div>
                 <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Avg Response Time</p>
-                <p class="text-xl font-bold text-slate-800 dark:text-white">4.2 Minutes</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white" id="avg-response-time">-- Minutes</p>
             </div>
         </div>
     </div>
@@ -111,57 +111,98 @@
 </div>
 
 <script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    let map;
+    let markersGroup;
+
     document.addEventListener("DOMContentLoaded", () => {
         // Initialize interactive Leaflet map
-        const map = L.map('security-heatmap').setView([23.0225, 72.5714], 16);
+        map = L.map('security-heatmap').setView([23.0225, 72.5714], 16);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        // Heatmap Circle representations (e.g. low-safety risk zone, active alarms)
-        L.circle([23.0220, 72.5710], {
-            color: '#ef4444',
-            fillColor: '#ef4444',
-            fillOpacity: 0.3,
-            radius: 80
-        }).addTo(map).bindPopup("<b>Active Medical emergency Area</b>");
+        markersGroup = L.layerGroup().addTo(map);
 
-        L.circle([23.0245, 72.5735], {
-            color: '#f59e0b',
-            fillColor: '#f59e0b',
-            fillOpacity: 0.15,
-            radius: 100
-        }).addTo(map).bindPopup("<b>Minor Incident Report Zone (Parking Lot B)</b>");
-
-        // Add Active Officers pins
-        const officerIcon = L.divIcon({
-            html: '<div class="w-4 h-4 bg-emerald-500 rounded-full border-2 border-white ring-4 ring-emerald-500/30"></div>',
-            className: 'custom-officer',
-            iconSize: [16, 16]
-        });
-        L.marker([23.0225, 72.5714], {icon: officerIcon}).addTo(map).bindPopup("<b>You (Officer Carter)</b>");
-        L.marker([23.0235, 72.5728], {icon: officerIcon}).addTo(map).bindPopup("<b>Officer Martinez</b>");
+        // Fetch dashboard data
+        loadDashboardData();
     });
 
-    function acceptCase(id) {
-        showToast("Emergency accepted! Dispatch routing coordinates marked on GPS.", "success");
-        const card = document.getElementById(id);
-        card.innerHTML = `
-            <div class="flex justify-between items-center text-xs">
-                <span class="font-extrabold text-emerald-500 flex items-center gap-1"><i data-lucide="check" class="w-4 h-4"></i> Case In Progress</span>
-                <button onclick="navigateCase()" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold">NAVIGATE</button>
-            </div>
-        `;
-        lucide.createIcons();
+    function loadDashboardData() {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        // 1. Fetch dashboard metrics & alerts
+        fetch('/api/v1/security/dashboard/', { headers })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    const { assigned_sos, unassigned_sos } = res.data;
+                    
+                    // Update active alerts count
+                    const totalActiveSOS = assigned_sos.length + unassigned_sos.length;
+                    document.getElementById('active-sos-count').textContent = `${totalActiveSOS} Active`;
+                    if (totalActiveSOS > 0) {
+                        document.getElementById('active-sos-count').className = "text-xl font-bold text-red-500 animate-pulse";
+                    } else {
+                        document.getElementById('active-sos-count').className = "text-xl font-bold text-slate-800 dark:text-white";
+                    }
+
+                    // Render emergency requests list (unassigned ones)
+                    renderEmergencyRequests(unassigned_sos);
+
+                    // Plot alerts on map
+                    plotSOSAlertsOnMap(assigned_sos, unassigned_sos);
+                }
+            })
+            .catch(err => console.error("Error loading dashboard data:", err));
+
+        // 2. Fetch overall metrics (Average response time)
+        fetch('/api/v1/security/metrics/', { headers })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'success' && res.data) {
+                    document.getElementById('avg-response-time').textContent = `${res.data.average_response_time_minutes} Minutes`;
+                }
+            })
+            .catch(err => console.error("Error loading metrics:", err));
+
+        // 3. Fetch incidents to count pending reports
+        fetch('/api/v1/incidents/', { headers })
+            .then(res => res.json())
+            .then(res => {
+                if (Array.isArray(res)) {
+                    const pendingIncidents = res.filter(inc => inc.status === 'Pending').length;
+                    document.getElementById('pending-incidents-count').textContent = `${pendingIncidents} Reports`;
+                } else if (res.status === 'success' && Array.isArray(res.data)) {
+                    const pendingIncidents = res.data.filter(inc => inc.status === 'Pending').length;
+                    document.getElementById('pending-incidents-count').textContent = `${pendingIncidents} Reports`;
+                }
+            })
+            .catch(err => console.error("Error loading incidents:", err));
+
+        // 4. Fetch students count to show total students tracked
+        fetch('/api/v1/auth/students/', { headers })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'success' && Array.isArray(res.data)) {
+                    document.getElementById('students-tracked-count').textContent = `${res.data.length} Tracked`;
+                }
+            })
+            .catch(err => console.error("Error loading students count:", err));
     }
 
-    function rejectCase(id) {
-        document.getElementById(id).remove();
-        showToast("SOS alert dismissed or rerouted.", "warning");
+    function renderEmergencyRequests(unassigned_sos) {
         const container = document.getElementById('emergency-requests-container');
-        if(container.children.length === 0) {
+        if (!unassigned_sos || unassigned_sos.length === 0) {
             container.innerHTML = `
                 <div class="text-center py-8 text-slate-400">
                     <i data-lucide="shield-check" class="w-10 h-10 mx-auto mb-2 opacity-30"></i>
@@ -169,11 +210,129 @@
                 </div>
             `;
             lucide.createIcons();
+            return;
+        }
+
+        container.innerHTML = unassigned_sos.map(sos => {
+            const timeAgo = formatTimeAgo(sos.created_at);
+            return `
+                <div class="p-4 bg-red-500/5 border border-red-500/20 rounded-2xl space-y-3" id="sos-card-${sos.id}">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-extrabold text-sm text-red-500 uppercase">${sos.emergency_type}</h4>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                Student: ${sos.student ? (sos.student.full_name || sos.student.username) : 'Anonymous'}
+                            </p>
+                        </div>
+                        <span class="px-2 py-0.5 bg-red-500/20 border border-red-500/30 text-red-500 font-mono text-[10px] rounded font-bold">GPS Available</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                        <p><strong>Location:</strong> ${sos.address || 'Campus Location'}</p>
+                        <p><strong>GPS Coords:</strong> ${sos.latitude}, ${sos.longitude}</p>
+                        <p><strong>Triggered:</strong> ${timeAgo}</p>
+                    </div>
+                    <div class="flex gap-2 pt-1" id="actions-${sos.id}">
+                        <button onclick="rejectCase(${sos.id})" class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all border border-slate-200/50 dark:border-slate-800/50">Dismiss</button>
+                        <button onclick="acceptCase(${sos.id})" class="flex-1 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-500/25">Accept & GPS</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function plotSOSAlertsOnMap(assigned_sos, unassigned_sos) {
+        markersGroup.clearLayers();
+
+        const redPulseIcon = L.divIcon({
+            html: '<div class="w-4 h-4 bg-red-500 rounded-full border-2 border-white ring-4 ring-red-500/30 animate-pulse"></div>',
+            className: 'custom-student-red',
+            iconSize: [16, 16]
+        });
+
+        const orangePulseIcon = L.divIcon({
+            html: '<div class="w-4 h-4 bg-orange-500 rounded-full border-2 border-white ring-4 ring-orange-500/30 animate-pulse"></div>',
+            className: 'custom-student-orange',
+            iconSize: [16, 16]
+        });
+
+        // Plot unassigned alerts in bright red
+        unassigned_sos.forEach(sos => {
+            const marker = L.marker([parseFloat(sos.latitude), parseFloat(sos.longitude)], { icon: redPulseIcon })
+                .bindPopup(`<b>UNASSIGNED EMERGENCY</b><br/>Type: ${sos.emergency_type}<br/>Student: ${sos.student ? sos.student.full_name : 'Anonymous'}<br/><button onclick="acceptCase(${sos.id})" class="mt-2 px-2 py-1 bg-red-600 text-white text-[10px] rounded font-bold">Accept dispatch</button>`);
+            markersGroup.addLayer(marker);
+        });
+
+        // Plot assigned alerts in orange
+        assigned_sos.forEach(sos => {
+            const marker = L.marker([parseFloat(sos.latitude), parseFloat(sos.longitude)], { icon: orangePulseIcon })
+                .bindPopup(`<b>Assigned Case</b><br/>Type: ${sos.emergency_type}<br/>Assigned to You`);
+            markersGroup.addLayer(marker);
+        });
+
+        // Focus map on first active alert if available
+        const allAlerts = [...unassigned_sos, ...assigned_sos];
+        if (allAlerts.length > 0) {
+            map.setView([parseFloat(allAlerts[0].latitude), parseFloat(allAlerts[0].longitude)], 15);
         }
     }
 
-    function navigateCase() {
-        showToast("Recalculating shortest path route to Science Block...", "info");
+    function acceptCase(id) {
+        fetch(`/api/v1/emergency/sos/${id}/assign-security/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("Emergency accepted! Dispatch routing coordinates marked on GPS.", "success");
+                loadDashboardData();
+            } else {
+                showToast("Failed to assign security: " + res.message, "error");
+            }
+        })
+        .catch(err => {
+            console.error("Error accepting case:", err);
+            showToast("Server error accepting case.", "error");
+        });
+    }
+
+    function rejectCase(id) {
+        fetch(`/api/v1/emergency/sos/${id}/update-status/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: 'Cancelled' })
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("SOS alert dismissed / marked cancelled.", "warning");
+                loadDashboardData();
+            } else {
+                showToast("Failed to dismiss case.", "error");
+            }
+        })
+        .catch(err => {
+            console.error("Error cancelling case:", err);
+            showToast("Server error dismissing case.", "error");
+        });
+    }
+
+    function formatTimeAgo(dateStr) {
+        const date = new Date(dateStr);
+        const seconds = Math.floor((new Date() - date) / 1000);
+        if (seconds < 60) return 'Just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        return date.toLocaleDateString();
     }
 </script>
 {% endblock %}

@@ -108,5 +108,134 @@
             </div>
         </div>
     </div>
+
+    <!-- AI Career Counseling Chat -->
+    <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
+        <h3 class="font-bold text-lg flex items-center gap-2">
+            <i data-lucide="message-square" class="text-blue-500 w-5 h-5"></i> Chat with AI Career Guide
+        </h3>
+        <p class="text-xs text-slate-400">Ask any career guidance, roadmap, resume advice or tech stack questions. The AI guide knows your profile details!</p>
+        
+        <!-- Chat History Area -->
+        <div id="chat-messages" class="h-64 overflow-y-auto space-y-3 p-4 bg-slate-100/50 dark:bg-slate-900/50 rounded-2xl border border-slate-200/50 dark:border-slate-800/50">
+            <!-- Initial Prompt Message -->
+            <div class="flex gap-3 max-w-[80%]">
+                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shrink-0 text-xs">AI</div>
+                <div class="p-3 bg-white dark:bg-slate-800 rounded-2xl text-xs text-slate-800 dark:text-slate-200 shadow-sm border border-slate-200/30 dark:border-slate-800/30">
+                    Hello! I am your ShieldCampus Career Guide. How can I help you today? You can ask me about resume critique, roadmap milestones, or career directions.
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form onsubmit="sendChatMessage(event)" class="flex gap-2">
+            <input type="text" id="chat-input" placeholder="Type your career question here..." class="flex-1 px-4 py-3 text-xs rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 text-slate-800 dark:text-white">
+            <button type="submit" class="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold uppercase transition-all shadow-md shadow-blue-500/10">Send</button>
+        </form>
+    </div>
 </div>
+
+<script>
+    function loadChatHistory() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+        
+        fetch('/api/v1/career/chat/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const chatContainer = document.getElementById('chat-messages');
+                if (res.data.length > 0) {
+                    chatContainer.innerHTML = '';
+                }
+                res.data.forEach(msg => {
+                    appendMessageToDOM(msg.message, msg.is_from_ai);
+                });
+                scrollChatToBottom();
+            }
+        })
+        .catch(err => console.error("Failed to load chat history:", err));
+    }
+
+    function appendMessageToDOM(text, isFromAI) {
+        const chatContainer = document.getElementById('chat-messages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `flex gap-3 max-w-[80%] ${isFromAI ? '' : 'ml-auto flex-row-reverse'}`;
+        
+        const avatar = isFromAI 
+            ? `<div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shrink-0 text-xs">AI</div>`
+            : `<div class="w-8 h-8 rounded-full bg-slate-600 flex items-center justify-center text-white font-bold shrink-0 text-xs">U</div>`;
+            
+        const bubbleBg = isFromAI
+            ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/30 dark:border-slate-800/30'
+            : 'bg-blue-600 text-white';
+            
+        msgDiv.innerHTML = `
+            ${avatar}
+            <div class="p-3 ${bubbleBg} rounded-2xl text-xs shadow-sm">
+                ${text}
+            </div>
+        `;
+        chatContainer.appendChild(msgDiv);
+    }
+
+    function scrollChatToBottom() {
+        const chatContainer = document.getElementById('chat-messages');
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const query = input.value.trim();
+        if (!query) return;
+        
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showToast("You must be logged in to chat.", "danger");
+            return;
+        }
+        
+        appendMessageToDOM(query, false);
+        scrollChatToBottom();
+        input.value = '';
+        
+        showToast("AI Career Guide is typing...", "info");
+        
+        fetch('/api/v1/career/chat/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ message: query })
+        })
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Failed to send message.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'success' && data.reply) {
+                appendMessageToDOM(data.reply, true);
+                scrollChatToBottom();
+            } else {
+                showToast("Failed to receive reply.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error sending message.", "danger");
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", loadChatHistory);
+</script>
 {% endblock %}

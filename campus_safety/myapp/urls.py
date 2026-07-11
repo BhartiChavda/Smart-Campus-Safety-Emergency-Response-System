@@ -7,6 +7,8 @@ urlpatterns = [
     # Auth
     path('auth/login/', views.login_view, name='login'),
     path('auth/login.html', views.login_view),
+    path('auth/admin-login/', views.admin_login_view, name='admin_login'),
+    path('auth/admin-login.html', views.admin_login_view),
     path('auth/register/', views.register_view, name='register'),
     path('auth/register.html', views.register_view),
     path('auth/forgot-password/', views.forgot_password_view, name='forgot_password'),
@@ -42,6 +44,8 @@ urlpatterns = [
     path('student/jobs.html', views.student_jobs),
     path('student/scholarships/', views.student_scholarships, name='student_scholarships'),
     path('student/scholarships.html', views.student_scholarships),
+    path('student/universities/', views.student_universities, name='student_universities'),
+    path('student/universities.html', views.student_universities),
     path('student/profile/', views.student_profile, name='student_profile'),
     path('student/profile.html', views.student_profile),
     path('student/settings/', views.student_settings, name='student_settings'),
@@ -101,4 +105,6 @@ urlpatterns = [
     path('admin-panel/profile.html', views.admin_profile),
     path('admin-panel/settings/', views.admin_settings, name='admin_settings'),
     path('admin-panel/settings.html', views.admin_settings),
+    path('admin-panel/universities/', views.admin_universities, name='admin_universities'),
+    path('admin-panel/universities.html', views.admin_universities),
 ]

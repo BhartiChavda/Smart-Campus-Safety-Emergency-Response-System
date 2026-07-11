@@ -1,0 +1,19 @@
+# Python bytecode and cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django local database and media
+db.sqlite3
+media/
+/campus_safety/db.sqlite3
+/campus_safety/media/
+
+# Environment variables
+.env
+/campus_safety/.env
+
+# IDEs
+.vscode/
+.idea/

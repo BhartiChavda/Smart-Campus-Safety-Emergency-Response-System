@@ -16,24 +16,217 @@
             <thead>
                 <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase">
                     <th class="p-4">Student Reporter</th>
-                    <th class="p-4">Type</th>
+                    <th class="p-4">Type & Details</th>
                     <th class="p-4">Location</th>
-                    <th class="p-4">Assigned Responders</th>
+                    <th class="p-4">Priority</th>
+                    <th class="p-4">Assigned Responder</th>
                     <th class="p-4">Trigger Time</th>
-                    <th class="p-4 text-right">Status</th>
+                    <th class="p-4 text-center">Status</th>
+                    <th class="p-4 text-right">Actions / Dispatch</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                    <td class="p-4 font-bold">John Doe (#2026EE14)</td>
-                    <td class="p-4 text-red-500 font-bold">Medical Alert</td>
-                    <td class="p-4 font-mono">Science Block C</td>
-                    <td class="p-4 text-slate-400">Officer Martinez, Officer Vance</td>
-                    <td class="p-4 text-slate-400">Today, 2 mins ago</td>
-                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded animate-pulse">ACTIVE DISPATCH</span></td>
+            <tbody id="sos-tbody">
+                <tr>
+                    <td colspan="8" class="p-4 text-center text-slate-400">Loading active emergency alerts...</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+let securityStaff = [];
+
+function loadSecurityStaff() {
+    const token = localStorage.getItem('access_token');
+    return fetch('/api/v1/auth/users/?role=security', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success' && res.data) {
+            securityStaff = res.data;
+        }
+    })
+    .catch(err => console.error("Error loading security staff:", err));
+}
+
+function loadSOSAlerts() {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('/api/v1/emergency/sos/', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(res => {
+        const tbody = document.getElementById('sos-tbody');
+        tbody.innerHTML = '';
+        const list = res.results || res.data || res;
+        
+        if (!Array.isArray(list) || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">No active SOS alerts found.</td></tr>';
+            return;
+        }
+
+        list.forEach(alert => {
+            const studentName = alert.student ? (alert.student.full_name || alert.student.username) : "Unknown Student";
+            const studentPhone = alert.student ? (alert.student.phone_number || "No contact") : "";
+            
+            let typeColor = "text-red-500 font-extrabold";
+            if (alert.emergency_type === 'Medical') typeColor = "text-amber-500 font-extrabold";
+            else if (alert.emergency_type === 'Fire') typeColor = "text-orange-500 font-extrabold";
+            
+            let priorityBadge = "bg-slate-500/10 text-slate-500";
+            if (alert.priority === 'High') priorityBadge = "bg-red-600/10 text-red-600 border border-red-600/20";
+            else if (alert.priority === 'Medium') priorityBadge = "bg-amber-500/10 text-amber-500 border border-amber-500/20";
+            else if (alert.priority === 'Low') priorityBadge = "bg-blue-500/10 text-blue-500 border border-blue-500/20";
+
+            let statusBadge = "bg-slate-500/10 text-slate-500";
+            if (alert.status === 'Pending') statusBadge = "bg-red-500/10 text-red-500 border border-red-500/20 animate-pulse font-bold";
+            else if (alert.status === 'Accepted') statusBadge = "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 font-bold";
+            else if (alert.status === 'On The Way') statusBadge = "bg-blue-500/10 text-blue-500 border border-blue-500/20 font-bold";
+            else if (alert.status === 'Resolved') statusBadge = "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold";
+            else if (alert.status === 'Cancelled') statusBadge = "bg-slate-500/10 text-slate-500 border border-slate-500/20";
+
+            const mapsLink = `https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`;
+            const locationText = alert.address 
+                ? `${alert.address} <a href="${mapsLink}" target="_blank" class="text-blue-500 hover:underline inline-flex items-center ml-1">(Map <i data-lucide="map-pin" class="w-3 h-3 ml-0.5"></i>)</a>`
+                : `Coords: (${alert.latitude}, ${alert.longitude}) <a href="${mapsLink}" target="_blank" class="text-blue-500 hover:underline inline-flex items-center ml-1">(Map <i data-lucide="map-pin" class="w-3 h-3 ml-0.5"></i>)</a>`;
+
+            const responderText = alert.assigned_staff ? alert.assigned_staff.full_name : "Unassigned";
+            const timeText = alert.created_at ? new Date(alert.created_at).toLocaleString() : "N/A";
+
+            let actionHtml = '';
+            if (alert.status === 'Pending') {
+                let staffOptions = '<option value="">Select Guard...</option>';
+                securityStaff.forEach(guard => {
+                    staffOptions += `<option value="${guard.id}">${guard.full_name}</option>`;
+                });
+                
+                actionHtml = `
+                    <div class="flex flex-col gap-1 text-[10px] items-end justify-end">
+                        <div class="flex gap-1">
+                            <select id="priority-${alert.id}" class="bg-slate-100 dark:bg-slate-800 rounded p-1 border border-slate-300 dark:border-slate-700">
+                                <option value="High">High</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                            <select id="staff-${alert.id}" class="bg-slate-100 dark:bg-slate-800 rounded p-1 border border-slate-300 dark:border-slate-700 w-24">
+                                ${staffOptions}
+                            </select>
+                        </div>
+                        <button onclick="dispatchSecurity(${alert.id})" class="px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-bold rounded shadow shadow-red-500/20 uppercase tracking-wider">Dispatch</button>
+                    </div>
+                `;
+            } else if (alert.status === 'Accepted' || alert.status === 'On The Way') {
+                actionHtml = `
+                    <div class="flex justify-end gap-1">
+                        <button onclick="updateSOSStatus(${alert.id}, 'Resolved')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-[10px] uppercase">Resolve</button>
+                        <button onclick="updateSOSStatus(${alert.id}, 'Cancelled')" class="px-2.5 py-1 bg-slate-600 hover:bg-slate-500 text-white font-bold rounded text-[10px] uppercase">Cancel</button>
+                    </div>
+                `;
+            } else {
+                actionHtml = '<span class="text-slate-400 italic">Distress closed</span>';
+            }
+
+            const row = document.createElement('tr');
+            row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
+            row.innerHTML = `
+                <td class="p-4 font-bold">
+                    <p>${studentName}</p>
+                    <p class="text-slate-400 text-[10px] font-mono">${studentPhone}</p>
+                </td>
+                <td class="p-4">
+                    <span class="${typeColor}">${alert.emergency_type}</span>
+                    <p class="text-slate-400 text-[10px] max-w-xs truncate">${alert.description || 'No description provided'}</p>
+                </td>
+                <td class="p-4">${locationText}</td>
+                <td class="p-4"><span class="px-2 py-0.5 ${priorityBadge} rounded font-bold uppercase text-[10px]">${alert.priority}</span></td>
+                <td class="p-4">${responderText}</td>
+                <td class="p-4 text-slate-400">${timeText}</td>
+                <td class="p-4 text-center"><span class="px-2 py-0.5 ${statusBadge} rounded font-bold uppercase text-[10px]">${alert.status}</span></td>
+                <td class="p-4 text-right">${actionHtml}</td>
+            `;
+            tbody.appendChild(row);
+        });
+        lucide.createIcons();
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById('sos-tbody').innerHTML = '<tr><td colspan="8" class="p-4 text-center text-red-500">Failed to load SOS alerts.</td></tr>';
+    });
+}
+
+function dispatchSecurity(alertId) {
+    const priority = document.getElementById(`priority-${alertId}`).value;
+    const staffId = document.getElementById(`staff-${alertId}`).value;
+
+    if (!staffId) {
+        showToast("Please select a security responder to dispatch.", "warning");
+        return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    fetch(`/api/v1/emergency/sos/${alertId}/assign-security/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            staff_id: staffId,
+            priority: priority
+        })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success') {
+            showToast("Emergency dispatch successfully coordinated and notification sent.", "success");
+            loadSOSAlerts();
+        } else {
+            showToast(res.message || "Failed to dispatch responder.", "danger");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        showToast("Error coordinating dispatch.", "danger");
+    });
+}
+
+function updateSOSStatus(alertId, newStatus) {
+    const token = localStorage.getItem('access_token');
+    fetch(`/api/v1/emergency/sos/${alertId}/update-status/`, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status === 'success') {
+            showToast(`SOS alert marked as ${newStatus.toLowerCase()}.`, "success");
+            loadSOSAlerts();
+        } else {
+            showToast(res.message || "Failed to update SOS status.", "danger");
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        showToast("Error updating SOS status.", "danger");
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadSecurityStaff().then(() => {
+        loadSOSAlerts();
+    });
+    // Auto-refresh every 15 seconds to catch new student SOS alerts
+    setInterval(loadSOSAlerts, 15000);
+});
+</script>
+{% endblock %}
 {% endblock %}

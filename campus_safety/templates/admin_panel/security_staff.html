@@ -23,25 +23,60 @@
                     <th class="p-4 text-right">Status</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                    <td class="p-4 font-bold">Marcus Vance</td>
-                    <td class="p-4 font-mono">#SC-9044</td>
-                    <td class="p-4">Zone Alpha (Science Dept)</td>
-                    <td class="p-4">Night Shift (8 PM - 8 AM)</td>
-                    <td class="p-4 font-mono">CH-14 (156.7 MHz)</td>
-                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">ACTIVE</span></td>
-                </tr>
-                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                    <td class="p-4 font-bold">Officer Martinez</td>
-                    <td class="p-4 font-mono">#SC-8812</td>
-                    <td class="p-4">Zone Beta (Dormitories)</td>
-                    <td class="p-4">Night Shift (8 PM - 8 AM)</td>
-                    <td class="p-4 font-mono">CH-14 (156.7 MHz)</td>
-                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">ACTIVE</span></td>
+            <tbody id="security-staff-tbody">
+                <tr>
+                    <td colspan="6" class="p-4 text-center text-slate-400">Loading patrol staff roster...</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('/api/v1/auth/users/?role=security', {
+        headers: {
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(res => res.json())
+    .then(res => {
+        const tbody = document.getElementById('security-staff-tbody');
+        tbody.innerHTML = '';
+        if (res.status === 'success' && res.data) {
+            if (res.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No active security officers found in roster.</td></tr>';
+                return;
+            }
+            res.data.forEach(staff => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
+                
+                const statusBadge = staff.is_active 
+                    ? `<span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">ACTIVE</span>`
+                    : `<span class="px-2 py-0.5 bg-slate-500/10 text-slate-500 border border-slate-500/20 font-bold rounded">INACTIVE</span>`;
+                
+                row.innerHTML = `
+                    <td class="p-4 font-bold">${staff.full_name || staff.username}</td>
+                    <td class="p-4 font-mono">#${staff.username}</td>
+                    <td class="p-4">${staff.zone || 'Global Coverage'}</td>
+                    <td class="p-4">${staff.shift || 'Standard Shift'}</td>
+                    <td class="p-4 font-mono">${staff.radio || 'CH-01 (146.1 MHz)'}</td>
+                    <td class="p-4 text-right">${statusBadge}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById('security-staff-tbody').innerHTML = '<tr><td colspan="6" class="p-4 text-center text-red-500">Failed to load patrol staff data.</td></tr>';
+    });
+});
+</script>
+{% endblock %}
 {% endblock %}

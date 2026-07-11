@@ -42,6 +42,10 @@
                         <span class="text-slate-400">Email Address</span>
                         <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-email">alex.carter@campus.edu</p>
                     </div>
+                    <div class="col-span-2">
+                        <span class="text-slate-400">University / Institution</span>
+                        <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5 text-blue-500" id="profile-university">Unspecified University</p>
+                    </div>
                     <div>
                         <span class="text-slate-400">Department</span>
                         <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-dept">Computer Science & Engineering</p>
@@ -109,6 +113,12 @@
                     <input type="password" id="input-password" class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500" placeholder="•••••••• (Leave blank to keep current)">
                 </div>
                 <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">University / Institution</label>
+                    <select id="input-university" class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500 text-slate-650 dark:text-slate-350">
+                        <option value="">Select University</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Department</label>
                     <input type="text" id="input-dept" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
                 </div>
@@ -150,17 +160,120 @@
     function previewImg(event) {
         const file = event.target.files[0];
         if (file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('profile-img').src = e.target.result;
-                const topbarAvatars = document.querySelectorAll('img[alt="User Profile"]');
-                topbarAvatars.forEach(img => {
-                    img.src = e.target.result;
-                });
-                showToast("Profile image updated successfully.", "success");
-            }
-            reader.readAsDataURL(file);
+            const token = localStorage.getItem('access_token');
+            const formData = new FormData();
+            formData.append('profile_image', file);
+
+            showToast("Uploading profile image...", "info");
+            fetch('/api/v1/auth/profile/', {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                },
+                body: formData
+            })
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error("Failed to upload image.");
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    loadUserProfile();
+                    showToast("Profile image updated successfully.", "success");
+                } else {
+                    showToast("Failed to upload profile image.", "danger");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast("Failed to upload profile image.", "danger");
+            });
         }
+    }
+
+    function loadUserProfile() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        fetch('/api/v1/auth/profile/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const user = res.data;
+                document.getElementById('profile-name').textContent = user.full_name || user.username || "";
+                document.getElementById('profile-roll').textContent = "Roll: #" + (user.id || "N/A");
+                document.getElementById('profile-major').textContent = user.department || "General Major";
+                document.getElementById('profile-username').textContent = user.username || "";
+                document.getElementById('profile-email').textContent = user.email || "";
+                document.getElementById('profile-dept').textContent = user.department || "General";
+                document.getElementById('profile-year').textContent = user.academic_year || "N/A";
+                document.getElementById('profile-blood').textContent = user.blood_group || "N/A";
+
+                if (user.university_details) {
+                    document.getElementById('profile-university').textContent = user.university_details.name;
+                    document.getElementById('profile-university').dataset.uniId = user.university;
+                } else {
+                    document.getElementById('profile-university').textContent = "Unspecified University";
+                    document.getElementById('profile-university').removeAttribute('data-uni-id');
+                }
+
+                if (user.profile_image) {
+                    document.getElementById('profile-img').src = user.profile_image;
+                }
+
+                // Try parsing medical notes
+                if (user.medical_notes) {
+                    try {
+                        const medData = JSON.parse(user.medical_notes);
+                        document.getElementById('profile-dorm').textContent = medData.dorm || "Lincoln Halls, Room 302";
+                        document.getElementById('profile-allergies').textContent = medData.allergies || "None";
+                        document.getElementById('profile-chronic').textContent = medData.chronic || "None";
+                        document.getElementById('profile-insurance').textContent = medData.insurance || "BlueShield Student Health (#BS-9023)";
+                    } catch (e) {
+                        // Fallback simple parsing
+                        document.getElementById('profile-allergies').textContent = user.medical_notes;
+                    }
+                }
+            }
+        })
+        .catch(err => console.error("Failed to load profile:", err));
+    }
+
+    document.addEventListener("DOMContentLoaded", loadUserProfile);
+
+    function loadUniversitiesDropdown(selectedId) {
+        const token = localStorage.getItem('access_token');
+        fetch('/api/v1/universities/', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const select = document.getElementById('input-university');
+            select.innerHTML = '<option value="">Select University</option>';
+            const list = data.results || data;
+            const array = Array.isArray(list) ? list : [];
+            array.forEach(uni => {
+                const opt = document.createElement('option');
+                opt.value = uni.id;
+                opt.textContent = uni.name;
+                if (selectedId && uni.id == selectedId) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+        })
+        .catch(err => console.error("Failed to load universities dropdown:", err));
     }
 
     function openProfileUpdateModal() {
@@ -175,6 +288,9 @@
         document.getElementById('input-allergies').value = document.getElementById('profile-allergies').textContent.trim();
         document.getElementById('input-chronic').value = document.getElementById('profile-chronic').textContent.trim();
 
+        const selectedUniId = document.getElementById('profile-university').dataset.uniId || "";
+        loadUniversitiesDropdown(selectedUniId);
+
         document.getElementById('profile-update-modal').classList.remove('hidden');
     }
 
@@ -185,41 +301,54 @@
     function saveProfileUpdate(e) {
         e.preventDefault();
 
-        const name = document.getElementById('input-name').value.trim();
-        const username = document.getElementById('input-username').value.trim();
-        const email = document.getElementById('input-email').value.trim();
-        const password = document.getElementById('input-password').value;
-        const dept = document.getElementById('input-dept').value.trim();
-        const year = document.getElementById('input-year').value.trim();
-        const dorm = document.getElementById('input-dorm').value.trim();
-        const blood = document.getElementById('input-blood').value.trim();
-        const allergies = document.getElementById('input-allergies').value.trim();
-        const chronic = document.getElementById('input-chronic').value.trim();
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
 
-        // Update profile labels
-        document.getElementById('profile-name').textContent = name;
-        document.getElementById('profile-username').textContent = username;
-        document.getElementById('profile-email').textContent = email;
-        document.getElementById('profile-dept').textContent = dept;
-        document.getElementById('profile-year').textContent = year;
-        document.getElementById('profile-dorm').textContent = dorm;
-        document.getElementById('profile-blood').textContent = blood;
-        document.getElementById('profile-allergies').textContent = allergies;
-        document.getElementById('profile-chronic').textContent = chronic;
+        const uniSelect = document.getElementById('input-university');
+        const uniId = uniSelect.value ? parseInt(uniSelect.value) : null;
 
-        // Update global sidebar/navbar text elements
-        const navbarPName = document.querySelector('button[onclick="toggleProfileMenu()"] p.text-xs');
-        if (navbarPName) navbarPName.textContent = name;
+        const payload = {
+            full_name: document.getElementById('input-name').value.trim(),
+            department: document.getElementById('input-dept').value.trim(),
+            academic_year: document.getElementById('input-year').value.trim(),
+            blood_group: document.getElementById('input-blood').value.trim(),
+            university: uniId,
+            medical_notes: JSON.stringify({
+                allergies: document.getElementById('input-allergies').value.trim(),
+                chronic: document.getElementById('input-chronic').value.trim(),
+                dorm: document.getElementById('input-dorm').value.trim(),
+                insurance: document.getElementById('profile-insurance').textContent.trim()
+            })
+        };
 
-        const sidebarPName = document.querySelector('aside p.text-sm.font-bold');
-        if (sidebarPName) sidebarPName.textContent = name;
-
-        closeProfileUpdateModal();
-        if (password) {
-            showToast("Profile and password updated successfully.", "success");
-        } else {
-            showToast("Profile details updated successfully.", "success");
-        }
+        showToast("Saving profile details...", "info");
+        fetch('/api/v1/auth/profile/', {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Failed to save profile.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'success') {
+                loadUserProfile();
+                closeProfileUpdateModal();
+                showToast("Profile details updated successfully.", "success");
+            } else {
+                showToast("Failed to update profile.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Failed to update profile details.", "danger");
+        });
     }
 </script>
 {% endblock %}

@@ -9,7 +9,7 @@
             <p class="text-xs text-slate-400">Search and lookup student medical summaries and emergency contacts.</p>
         </div>
         <div>
-            <input type="text" id="students-search" placeholder="Search student name or roll..." class="px-4 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none">
+            <input type="text" id="students-search" placeholder="Search student name, department..." class="px-4 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-slate-800 dark:text-white">
         </div>
     </div>
 
@@ -20,36 +20,127 @@
                 <thead>
                     <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
                         <th class="p-4">Student</th>
-                        <th class="p-4">Roll ID</th>
-                        <th class="p-4">Department</th>
+                        <th class="p-4">Department / Year</th>
                         <th class="p-4">Blood Group</th>
                         <th class="p-4">Allergies / Critical Info</th>
-                        <th class="p-4">Parent Phone</th>
+                        <th class="p-4">Emergency Contact</th>
                         <th class="p-4 text-right">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-850">
-                    <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                        <td class="p-4 font-bold">Alex Carter</td>
-                        <td class="p-4 font-mono">#2026CS88</td>
-                        <td class="p-4">Computer Science</td>
-                        <td class="p-4 font-bold text-red-500">O+</td>
-                        <td class="p-4">Asthma, Penicillin allergy</td>
-                        <td class="p-4 font-mono">+1 (555) 123-4567</td>
-                        <td class="p-4 text-right"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">SAFE</span></td>
-                    </tr>
-                    <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                        <td class="p-4 font-bold">John Doe</td>
-                        <td class="p-4 font-mono">#2026EE14</td>
-                        <td class="p-4">Electrical Eng</td>
-                        <td class="p-4 font-bold text-red-500">A-</td>
-                        <td class="p-4">Diabetes, Peanut Allergy</td>
-                        <td class="p-4 font-mono">+1 (555) 890-4412</td>
-                        <td class="p-4 text-right"><span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded animate-pulse">SOS ACTIVE</span></td>
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-slate-400">
+                            Loading students directory...
+                        </td>
                     </tr>
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+
+<script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    let studentsData = [];
+    let activeSosStudentIds = new Set();
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadDirectory();
+        document.getElementById('students-search').addEventListener('input', filterDirectory);
+    });
+
+    function loadDirectory() {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        // Fetch students and active SOS alerts to determine status
+        Promise.all([
+            fetch('/api/v1/auth/students/', { headers }).then(res => res.json()),
+            fetch('/api/v1/security/dashboard/', { headers }).then(res => res.json())
+        ])
+        .then(([studentsRes, dashboardRes]) => {
+            if (studentsRes.status === 'success' && Array.isArray(studentsRes.data)) {
+                studentsData = studentsRes.data;
+            }
+
+            if (dashboardRes.status === 'success' && dashboardRes.data) {
+                const { assigned_sos, unassigned_sos } = dashboardRes.data;
+                [...assigned_sos, ...unassigned_sos].forEach(sos => {
+                    if (sos.student) {
+                        activeSosStudentIds.add(sos.student.id);
+                    }
+                });
+            }
+
+            renderDirectory(studentsData);
+        })
+        .catch(err => {
+            console.error("Error loading student directory:", err);
+            showToast("Failed to load student directory.", "error");
+        });
+    }
+
+    function renderDirectory(data) {
+        const tbody = document.querySelector('table tbody');
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="p-8 text-center text-slate-400">
+                        No students found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = data.map(student => {
+            const hasSOS = activeSosStudentIds.has(student.id);
+            const statusBadge = hasSOS 
+                ? `<span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded animate-pulse">SOS ACTIVE</span>`
+                : `<span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">SAFE</span>`;
+
+            return `
+                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
+                    <td class="p-4">
+                        <div class="font-bold text-slate-800 dark:text-white">${student.full_name || student.username}</div>
+                        <div class="text-slate-400 text-[10px]">${student.email}</div>
+                    </td>
+                    <td class="p-4 text-slate-600 dark:text-slate-350 capitalize">
+                        ${student.department || 'N/A'} ${student.academic_year ? `(Year ${student.academic_year})` : ''}
+                    </td>
+                    <td class="p-4 font-bold text-red-500 font-mono">${student.blood_group || 'N/A'}</td>
+                    <td class="p-4 text-slate-600 dark:text-slate-350 max-w-xs truncate" title="${student.medical_notes || 'None'}">
+                        ${student.medical_notes || 'None'}
+                    </td>
+                    <td class="p-4 font-mono text-slate-600 dark:text-slate-350">
+                        ${student.emergency_contact || student.phone_number || 'N/A'}
+                    </td>
+                    <td class="p-4 text-right">${statusBadge}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function filterDirectory() {
+        const query = document.getElementById('students-search').value.toLowerCase();
+        const filtered = studentsData.filter(student => {
+            const name = (student.full_name || '').toLowerCase();
+            const username = (student.username || '').toLowerCase();
+            const email = (student.email || '').toLowerCase();
+            const dept = (student.department || '').toLowerCase();
+            
+            return name.includes(query) || 
+                   username.includes(query) || 
+                   email.includes(query) || 
+                   dept.includes(query);
+        });
+        renderDirectory(filtered);
+    }
+</script>
 {% endblock %}

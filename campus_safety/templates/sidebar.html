@@ -53,6 +53,9 @@
                 <a href="/student/scholarships/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/scholarships/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
                     <i data-lucide="graduation-cap" class="w-4 h-4"></i> Scholarships
                 </a>
+                <a href="/student/universities/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/universities/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Universities
+                </a>
             {% elif '/security/' in request.path %}
                 <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Security Portal</p>
                 <a href="/security/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/dashboard/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
@@ -102,6 +105,9 @@
                 <a href="/admin-panel/scholarships/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/scholarships/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
                     <i data-lucide="award" class="w-4 h-4"></i> Scholarships Admin
                 </a>
+                <a href="/admin-panel/universities/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/universities/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Universities Admin
+                </a>
                 <a href="/admin-panel/reports/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/reports/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
                     <i data-lucide="file-text" class="w-4 h-4"></i> Export Reports
                 </a>
@@ -129,9 +135,9 @@
     <!-- Sidebar Bottom Profile Section -->
     <div class="p-4 border-t border-slate-800/80 bg-slate-950/20">
         <div class="flex items-center gap-3 mb-3">
-            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="w-10 h-10 rounded-full border border-blue-500/40 object-cover">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="dynamic-avatar w-10 h-10 rounded-full border border-blue-500/40 object-cover">
             <div>
-                <p class="text-sm font-bold text-white">Alex Carter</p>
+                <p class="text-sm font-bold text-white" data-dynamic-field="full_name">Alex Carter</p>
                 <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
                     {% if '/student/' in request.path %}Student{% elif '/security/' in request.path %}Security{% elif '/admin-panel/' in request.path %}Admin{% else %}Guest{% endif %}
                 </p>

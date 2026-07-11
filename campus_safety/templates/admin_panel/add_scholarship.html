@@ -45,10 +45,46 @@
 <script>
     function handleCreateScholarship(e) {
         e.preventDefault();
-        showToast("Scholarship published successfully!", "success");
-        setTimeout(() => {
-            window.location.href = "/admin-panel/scholarships/";
-        }, 1200);
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        const name = document.getElementById('sch-title').value;
+        const provider = document.getElementById('sch-cat').value;
+        const amount = document.getElementById('sch-amount').value;
+        const eligibility = document.getElementById('sch-elig').value;
+        const deadline = document.getElementById('sch-date').value;
+        const description = document.getElementById('sch-desc').value;
+
+        fetch('/api/v1/scholarships/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: name,
+                provider: provider,
+                amount: amount,
+                eligibility: eligibility,
+                deadline: deadline,
+                description: description
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.id || (res.name && !res.errors)) {
+                showToast("Scholarship published successfully!", "success");
+                setTimeout(() => {
+                    window.location.href = "/admin-panel/scholarships/";
+                }, 1000);
+            } else {
+                showToast("Failed to publish scholarship.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error creating scholarship.", "danger");
+        });
     }
 </script>
 {% endblock %}

@@ -59,16 +59,67 @@
 </div>
 
 <script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    let map;
+    let markersGroup;
+
     document.addEventListener("DOMContentLoaded", () => {
         // Initialize interactive Leaflet map
-        const map = L.map('tracking-map').setView([23.0225, 72.5714], 16);
+        map = L.map('tracking-map').setView([23.0225, 72.5714], 16);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        // Add markers
+        markersGroup = L.layerGroup().addTo(map);
+
+        // Load GIS Tracking feed
+        loadTrackingData();
+
+        // Refresh periodically (every 10 seconds)
+        setInterval(loadTrackingData, 10000);
+    });
+
+    function loadTrackingData() {
+        const headers = {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        };
+
+        // Fetch concurrently: Students list, All current locations, Active SOS alerts
+        Promise.all([
+            fetch('/api/v1/auth/students/', { headers }).then(res => res.json()),
+            fetch('/api/v1/emergency/location/all-current/', { headers }).then(res => res.json()),
+            fetch('/api/v1/security/dashboard/', { headers }).then(res => res.json())
+        ])
+        .then(([studentsRes, locationsRes, dashboardRes]) => {
+            const students = (studentsRes.status === 'success') ? studentsRes.data : [];
+            const locations = (locationsRes.status === 'success') ? locationsRes.data : [];
+            
+            let activeSosStudentIds = new Set();
+            if (dashboardRes.status === 'success' && dashboardRes.data) {
+                const { assigned_sos, unassigned_sos } = dashboardRes.data;
+                [...assigned_sos, ...unassigned_sos].forEach(sos => {
+                    if (sos.student) {
+                        activeSosStudentIds.add(sos.student.id);
+                    }
+                });
+            }
+
+            updateUIAndMap(students, locations, activeSosStudentIds);
+        })
+        .catch(err => console.error("Error loading GIS radar data:", err));
+    }
+
+    function updateUIAndMap(students, locations, activeSosStudentIds) {
+        markersGroup.clearLayers();
+
+        // Map definitions
         const studentIconRed = L.divIcon({
             html: '<div class="w-4 h-4 bg-red-500 rounded-full border-2 border-white ring-4 ring-red-500/30 animate-pulse"></div>',
             className: 'custom-student-red',
@@ -79,9 +130,98 @@
             className: 'custom-student-blue',
             iconSize: [16, 16]
         });
-        
-        L.marker([23.0220, 72.5710], {icon: studentIconRed}).addTo(map).bindPopup("<b>John Doe (SOS)</b>");
-        L.marker([23.0232, 72.5720], {icon: studentIconBlue}).addTo(map).bindPopup("<b>Jane Smith (Safe Route)</b>");
-    });
+        const staffIconEmerald = L.divIcon({
+            html: '<div class="w-4 h-4 bg-emerald-500 rounded-full border-2 border-white ring-4 ring-emerald-500/30"></div>',
+            className: 'custom-staff-emerald',
+            iconSize: [16, 16]
+        });
+
+        // 1. Create a lookup map for current user locations
+        const locationLookup = {};
+        locations.forEach(loc => {
+            if (loc.user) {
+                locationLookup[loc.user.id] = loc;
+            }
+        });
+
+        // 2. Build student roster list & plot them
+        const streamingStudents = [];
+        let sosCount = 0;
+
+        students.forEach(student => {
+            const loc = locationLookup[student.id];
+            const hasSOS = activeSosStudentIds.has(student.id);
+            
+            let status = 'IDLE';
+            let statusBadge = `<span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded text-[9px]">IDLE</span>`;
+
+            if (hasSOS) {
+                status = 'SOS ACTIVE';
+                statusBadge = `<span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded text-[9px] animate-pulse">SOS ACTIVE</span>`;
+                sosCount++;
+            } else if (loc) {
+                status = 'TRACKED';
+                statusBadge = `<span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded text-[9px]">SAFE PATH</span>`;
+            }
+
+            const currentArea = loc ? (loc.address || `GPS: ${parseFloat(loc.latitude).toFixed(4)}, ${parseFloat(loc.longitude).toFixed(4)}`) : 'No GPS Fix';
+
+            streamingStudents.push({
+                student,
+                currentArea,
+                statusBadge,
+                status
+            });
+
+            // Plot student on map if they have coordinates
+            if (loc) {
+                const markerIcon = hasSOS ? studentIconRed : studentIconBlue;
+                const marker = L.marker([parseFloat(loc.latitude), parseFloat(loc.longitude)], { icon: markerIcon })
+                    .bindPopup(`<b>Student: ${student.full_name || student.username}</b><br/>Status: ${status}<br/>Location: ${currentArea}`);
+                markersGroup.addLayer(marker);
+            }
+        });
+
+        // 3. Plot active security staff coordinates
+        locations.forEach(loc => {
+            if (loc.user && loc.user.role === 'security') {
+                const marker = L.marker([parseFloat(loc.latitude), parseFloat(loc.longitude)], { icon: staffIconEmerald })
+                    .bindPopup(`<b>Officer: ${loc.user.full_name || loc.user.username}</b><br/>Role: Security Staff`);
+                markersGroup.addLayer(marker);
+            }
+        });
+
+        // Update streaming roster UI
+        const rosterContainer = document.querySelector('.space-y-3.text-xs');
+        document.querySelector('h3.font-bold.text-sm').innerHTML = `
+            <i data-lucide="users" class="text-blue-500 w-4 h-4"></i> Streaming Students (${streamingStudents.length})
+        `;
+
+        if (streamingStudents.length === 0) {
+            rosterContainer.innerHTML = `
+                <div class="text-center py-6 text-slate-400">
+                    <p>No student devices broadcasting GPS signals.</p>
+                </div>
+            `;
+        } else {
+            rosterContainer.innerHTML = streamingStudents.map(item => `
+                <div class="p-3 bg-slate-100 dark:bg-slate-900/40 rounded-xl border border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-800 dark:text-white">${item.student.full_name || item.student.username}</p>
+                        <p class="text-[10px] text-slate-400">${item.currentArea}</p>
+                    </div>
+                    ${item.statusBadge}
+                </div>
+            `).join('');
+        }
+        lucide.createIcons();
+
+        // Focus map on first active SOS alert if any
+        const sosStudentsWithLoc = streamingStudents.filter(item => item.status === 'SOS ACTIVE' && locationLookup[item.student.id]);
+        if (sosStudentsWithLoc.length > 0) {
+            const loc = locationLookup[sosStudentsWithLoc[0].student.id];
+            map.setView([parseFloat(loc.latitude), parseFloat(loc.longitude)], 15);
+        }
+    }
 </script>
 {% endblock %}

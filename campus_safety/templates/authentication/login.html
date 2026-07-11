@@ -22,7 +22,7 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Select Portal Role</label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <label class="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800/30 cursor-pointer transition-all">
                             <input type="radio" name="role" value="student" checked class="sr-only" onchange="updateFormAction(this.value)">
                             <i data-lucide="graduation-cap" class="w-5 h-5 text-blue-500 mb-1"></i>
@@ -32,11 +32,6 @@
                             <input type="radio" name="role" value="security" class="sr-only" onchange="updateFormAction(this.value)">
                             <i data-lucide="shield" class="w-5 h-5 text-indigo-500 mb-1"></i>
                             <span class="text-[10px] font-bold text-slate-700 dark:text-slate-300">Security</span>
-                        </label>
-                        <label class="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800/30 cursor-pointer transition-all">
-                            <input type="radio" name="role" value="admin" class="sr-only" onchange="updateFormAction(this.value)">
-                            <i data-lucide="user-cog" class="w-5 h-5 text-violet-500 mb-1"></i>
-                            <span class="text-[10px] font-bold text-slate-700 dark:text-slate-300">Admin</span>
                         </label>
                     </div>
                 </div>
@@ -81,15 +76,10 @@
 </div>
 
 <script>
+    let selectedRole = 'student';
+
     function updateFormAction(role) {
-        const form = document.getElementById('login-form');
-        if (role === 'student') {
-            form.action = '/student/dashboard/';
-        } else if (role === 'security') {
-            form.action = '/security/dashboard/';
-        } else if (role === 'admin') {
-            form.action = '/admin-panel/dashboard/';
-        }
+        selectedRole = role;
         showToast(`Switched to ${role.toUpperCase()} login flow.`, 'info');
     }
 
@@ -105,5 +95,59 @@
         }
         lucide.createIcons();
     }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        const payload = {
+            username: email,
+            password: password
+        };
+
+        try {
+            const response = await fetch('/api/v1/auth/login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                if (data.user.role === 'admin') {
+                    showToast("Admin accounts must log in via the Admin Login page.", "danger");
+                    return;
+                }
+
+                // Store tokens and user details
+                localStorage.setItem('access_token', data.access);
+                localStorage.setItem('refresh_token', data.refresh);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                
+                showToast(`Welcome back, ${data.user.full_name || data.user.username}!`, "success");
+                
+                setTimeout(() => {
+                    const role = data.user.role;
+                    if (role === 'security') {
+                        window.location.href = '/security/dashboard/';
+                    } else {
+                        window.location.href = '/student/dashboard/';
+                    }
+                }, 1000);
+            } else {
+                showToast(data.detail || "Authentication failed. Check your credentials.", "danger");
+            }
+        } catch (error) {
+            console.error(error);
+            showToast("Network error. Please try again.", "danger");
+        }
+    });
 </script>
 {% endblock %}
+

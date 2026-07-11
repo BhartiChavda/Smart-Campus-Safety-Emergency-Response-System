@@ -7,66 +7,220 @@
 <div class="space-y-6">
     <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Campus Safety & Analytics</h1>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Campus Safety &amp; Analytics</h1>
             <p class="text-xs text-slate-400">Holistic statistics of all security dispatches, fire drills, and risk trends.</p>
         </div>
         <i data-lucide="pie-chart" class="w-6 h-6 text-blue-500"></i>
     </div>
 
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs text-center">
+        <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+            <p id="kpi-total-users" class="text-3xl font-extrabold text-blue-500">—</p>
+            <p class="text-slate-400 mt-1">Total Users</p>
+        </div>
+        <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+            <p id="kpi-active-sos" class="text-3xl font-extrabold text-red-500">—</p>
+            <p class="text-slate-400 mt-1">Active SOS Alerts</p>
+        </div>
+        <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+            <p id="kpi-resolved-sos" class="text-3xl font-extrabold text-emerald-500">—</p>
+            <p class="text-slate-400 mt-1">Resolved SOS</p>
+        </div>
+        <div class="glass p-4 rounded-2xl border border-white/20 dark:border-slate-800/80">
+            <p id="kpi-pending-incidents" class="text-3xl font-extrabold text-amber-500">—</p>
+            <p class="text-slate-400 mt-1">Pending Incidents</p>
+        </div>
+    </div>
+
     <!-- Charts Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Monthly reports count -->
+        <!-- SOS Alert Status Distribution -->
         <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
-            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">Incident Categories Distribution</h3>
-            <div class="h-64">
-                <canvas id="incident-categories-pie"></canvas>
-            </div>
+            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">SOS Alert Status Distribution</h3>
+            <div class="h-64"><canvas id="sos-status-pie"></canvas></div>
         </div>
 
-        <!-- Weekly patrol activity -->
+        <!-- Incident Severity Breakdown -->
         <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
-            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">Active Alarms and Dispatches</h3>
-            <div class="h-64">
-                <canvas id="monthly-dispatches-bar"></canvas>
-            </div>
+            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">Incident Severity Breakdown</h3>
+            <div class="h-64"><canvas id="incident-severity-bar"></canvas></div>
+        </div>
+
+        <!-- User Role Distribution -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
+            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">User Role Distribution</h3>
+            <div class="h-64"><canvas id="user-roles-doughnut"></canvas></div>
+        </div>
+
+        <!-- Incident Status Overview -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
+            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">Incident Status Overview</h3>
+            <div class="h-64"><canvas id="incident-status-bar"></canvas></div>
+        </div>
+
+        <!-- 7-Day Weekly Trend - Full Width -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4 lg:col-span-2">
+            <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">7-Day Activity Trend</h3>
+            <div class="h-64"><canvas id="weekly-trend-line"></canvas></div>
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        // Pie Chart setup
-        new Chart(document.getElementById('incident-categories-pie').getContext('2d'), {
-            type: 'pie',
+const CHART_COLORS = {
+    red: '#ef4444', amber: '#f59e0b', blue: '#3b82f6',
+    indigo: '#6366f1', emerald: '#10b981', slate: '#64748b',
+    purple: '#a855f7', orange: '#f97316',
+};
+
+let chartInstances = {};
+
+function destroyChart(id) {
+    if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function createChart(id, config) {
+    destroyChart(id);
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    chartInstances[id] = new Chart(canvas.getContext('2d'), config);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('/api/v1/dashboard/analytics/', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(res => {
+        if (res.status !== 'success' || !res.data) return;
+
+        const data = res.data;
+        const users = data.users_metrics || {};
+        const alerts = data.emergency_alerts || {};
+        const incidents = data.incidents || {};
+        const incidentsBySeverity = data.incidents_by_severity || {};
+        const weeklyTrend = data.weekly_trend || [];
+
+        // --- KPI Cards ---
+        const totalUsers = (users.students || 0) + (users.security_staff || 0) + (users.parents || 0) + (users.admins || 0);
+        const activeAlerts = (alerts['Pending'] || 0) + (alerts['Accepted'] || 0) + (alerts['On The Way'] || 0);
+        document.getElementById('kpi-total-users').textContent = totalUsers;
+        document.getElementById('kpi-active-sos').textContent = activeAlerts;
+        document.getElementById('kpi-resolved-sos').textContent = alerts['Resolved'] || 0;
+        document.getElementById('kpi-pending-incidents').textContent = incidents['Pending'] || 0;
+        if (activeAlerts > 0) document.getElementById('kpi-active-sos').classList.add('animate-pulse');
+
+        // --- Chart 1: SOS Alert Status Doughnut ---
+        const alertLabels = Object.keys(alerts).filter(k => k !== 'total');
+        const alertValues = alertLabels.map(k => alerts[k]);
+        createChart('sos-status-pie', {
+            type: 'doughnut',
             data: {
-                labels: ['Medical Hazard', 'Property Damage', 'Theft', 'Suspicious Activity'],
+                labels: alertLabels,
                 datasets: [{
-                    data: [15, 30, 25, 30],
-                    backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#6366f1']
+                    data: alertValues,
+                    backgroundColor: [CHART_COLORS.red, CHART_COLORS.indigo, CHART_COLORS.blue, CHART_COLORS.emerald, CHART_COLORS.slate],
+                    borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)'
                 }]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } }
             }
         });
 
-        // Bar Chart setup
-        new Chart(document.getElementById('monthly-dispatches-bar').getContext('2d'), {
+        // --- Chart 2: Incident Severity Bar ---
+        const sevLabels = Object.keys(incidentsBySeverity).length > 0 ? Object.keys(incidentsBySeverity) : ['LOW', 'MEDIUM', 'HIGH'];
+        const sevValues = Object.values(incidentsBySeverity).length > 0 ? Object.values(incidentsBySeverity) : [0, 0, 0];
+        createChart('incident-severity-bar', {
             type: 'bar',
             data: {
-                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                labels: sevLabels,
+                datasets: [{ label: 'Incidents', data: sevValues, backgroundColor: [CHART_COLORS.blue, CHART_COLORS.amber, CHART_COLORS.red], borderRadius: 8, borderSkipped: false }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, beginAtZero: true }
+                }
+            }
+        });
+
+        // --- Chart 3: User Roles Doughnut ---
+        createChart('user-roles-doughnut', {
+            type: 'doughnut',
+            data: {
+                labels: ['Students', 'Security Staff', 'Parents', 'Admins'],
                 datasets: [{
-                    label: 'Emergency Count',
-                    data: [12, 19, 8, 15],
-                    backgroundColor: '#6366f1'
+                    data: [users.students || 0, users.security_staff || 0, users.parents || 0, users.admins || 0],
+                    backgroundColor: [CHART_COLORS.blue, CHART_COLORS.indigo, CHART_COLORS.purple, CHART_COLORS.emerald],
+                    borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)'
                 }]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } }
             }
         });
-    });
+
+        // --- Chart 4: Incident Status Bar ---
+        const incStatusLabels = Object.keys(incidents).filter(k => k !== 'total');
+        const incStatusValues = incStatusLabels.map(k => incidents[k]);
+        createChart('incident-status-bar', {
+            type: 'bar',
+            data: {
+                labels: incStatusLabels,
+                datasets: [{ label: 'Incidents', data: incStatusValues, backgroundColor: [CHART_COLORS.red, CHART_COLORS.indigo, CHART_COLORS.emerald, CHART_COLORS.slate], borderRadius: 8, borderSkipped: false }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, beginAtZero: true }
+                }
+            }
+        });
+
+        // --- Chart 5: 7-Day Weekly Trend Line ---
+        createChart('weekly-trend-line', {
+            type: 'line',
+            data: {
+                labels: weeklyTrend.map(d => d.date),
+                datasets: [
+                    {
+                        label: 'SOS Alerts',
+                        data: weeklyTrend.map(d => d.alerts),
+                        borderColor: CHART_COLORS.red, backgroundColor: 'rgba(239,68,68,0.1)',
+                        tension: 0.4, fill: true, pointBackgroundColor: CHART_COLORS.red,
+                    },
+                    {
+                        label: 'Incidents',
+                        data: weeklyTrend.map(d => d.incidents),
+                        borderColor: CHART_COLORS.blue, backgroundColor: 'rgba(59,130,246,0.1)',
+                        tension: 0.4, fill: true, pointBackgroundColor: CHART_COLORS.blue,
+                    }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' }, beginAtZero: true }
+                }
+            }
+        });
+    })
+    .catch(err => console.error('Analytics load error:', err));
+});
 </script>
 {% endblock %}

@@ -35,42 +35,129 @@
 </div>
 
 <script>
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-        // Line chart setup
+        loadAnalyticsData();
+    });
+
+    function loadAnalyticsData() {
+        fetch('/api/v1/dashboard/analytics/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                renderCharts(res.data);
+            }
+        })
+        .catch(err => {
+            console.error("Error fetching analytics data:", err);
+            showToast("Failed to load analytics dashboard.", "error");
+        });
+    }
+
+    function renderCharts(data) {
+        // 1. Weekly trends (Last 7 Days)
+        const trendLabels = data.weekly_trend.map(item => {
+            // format date to Mon, Tue, etc.
+            const date = new Date(item.date);
+            return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+        });
+        const trendAlerts = data.weekly_trend.map(item => item.alerts);
+        const trendIncidents = data.weekly_trend.map(item => item.incidents);
+
+        // Render Line Chart
         new Chart(document.getElementById('weekly-trends-chart').getContext('2d'), {
             type: 'line',
             data: {
-                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                datasets: [{
-                    label: 'Alarms Raised',
-                    data: [4, 2, 7, 3, 5, 8, 2],
-                    borderColor: '#3b82f6',
-                    tension: 0.4,
-                    fill: false
-                }]
+                labels: trendLabels,
+                datasets: [
+                    {
+                        label: 'Emergency Alerts (SOS)',
+                        data: trendAlerts,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Incident Reports',
+                        data: trendIncidents,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: false
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#94a3b8'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { color: '#94a3b8', stepSize: 1 }
+                    }
+                }
             }
         });
 
-        // Bar chart setup
+        // 2. Incident severity distribution
+        const severityLabels = data.distributions.severity.map(item => item.severity);
+        const severityCounts = data.distributions.severity.map(item => item.count);
+
+        // Render Bar Chart
         new Chart(document.getElementById('response-time-chart').getContext('2d'), {
             type: 'bar',
             data: {
-                labels: ['Med Dispatch', 'Fire Dispatch', 'Bullying Alert', 'Suspicion Patrol'],
+                labels: severityLabels.length > 0 ? severityLabels : ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'],
                 datasets: [{
-                    label: 'Minutes',
-                    data: [3.2, 5.1, 4.0, 4.8],
-                    backgroundColor: ['#ef4444', '#f59e0b', '#6366f1', '#3b82f6']
+                    label: 'Count of Reports',
+                    data: severityCounts.length > 0 ? severityCounts : [0, 0, 0, 0],
+                    backgroundColor: ['#3b82f6', '#f59e0b', '#ef4444', '#7c3aed'],
+                    borderWidth: 0,
+                    borderRadius: 8
                 }]
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: false
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { color: '#94a3b8', stepSize: 1 }
+                    }
+                }
             }
         });
-    });
+    }
 </script>
 {% endblock %}

@@ -40,15 +40,169 @@
 </div>
 
 <script>
-    function clearNotifications() {
-        document.getElementById('sec-notifications-list').innerHTML = `
-            <div class="text-center py-12 text-slate-400">
-                <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 opacity-30"></i>
-                <p class="text-sm font-medium">No new security log records</p>
-            </div>
-        `;
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/auth/login/';
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadNotifications();
+    });
+
+    function loadNotifications() {
+        fetch('/api/v1/notifications/', {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            let data = [];
+            if (Array.isArray(res)) {
+                data = res;
+            } else if (res.status === 'success' && Array.isArray(res.data)) {
+                data = res.data;
+            } else if (Array.isArray(res.results)) {
+                data = res.results;
+            }
+            renderNotifications(data);
+        })
+        .catch(err => {
+            console.error("Error loading notifications:", err);
+            showToast("Failed to load notifications log.", "error");
+        });
+    }
+
+    function renderNotifications(items) {
+        const container = document.getElementById('sec-notifications-list');
+        if (!items || items.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-12 text-slate-400">
+                    <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 opacity-30"></i>
+                    <p class="text-sm font-medium">No new security log records</p>
+                </div>
+            `;
+            lucide.createIcons();
+            return;
+        }
+
+        container.innerHTML = items.map(item => {
+            const dateStr = formatTime(item.created_at);
+            const isRead = item.read_status;
+            const isSOS = (item.type === 'SOS' || item.title.includes('SOS') || item.title.includes('EMERGENCY'));
+
+            const bgClass = isSOS
+                ? 'border-red-500/20 bg-gradient-to-r from-red-500/5 to-transparent'
+                : 'border-white/20 dark:border-slate-800/80';
+            const iconColor = isSOS ? 'text-red-500' : 'text-blue-500';
+            const iconBg = isSOS ? 'bg-red-500/10' : 'bg-blue-500/10';
+            const iconName = isSOS ? 'alert-octagon' : 'shield';
+
+            const unreadBadge = !isRead 
+                ? `<span class="px-2 py-0.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 font-bold rounded text-[8px]">NEW</span>` 
+                : '';
+
+            const markReadAction = !isRead 
+                ? `<button onclick="markAsRead(${item.id})" class="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Mark Read"><i data-lucide="check" class="w-4 h-4"></i></button>`
+                : '';
+
+            return `
+                <div class="glass p-5 rounded-2xl border ${bgClass} flex gap-4 items-start" id="notif-${item.id}">
+                    <div class="w-10 h-10 rounded-xl ${iconBg} ${iconColor} flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <h4 class="font-bold text-sm ${isSOS ? 'text-red-500' : 'text-slate-800 dark:text-white'} flex items-center gap-2">
+                                    ${item.title}
+                                    ${unreadBadge}
+                                </h4>
+                            </div>
+                            <span class="text-[10px] text-slate-400 whitespace-nowrap">${dateStr}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-350 mt-1">${item.message}</p>
+                    </div>
+                    <div class="flex gap-1">
+                        ${markReadAction}
+                        <button onclick="deleteNotification(${item.id})" class="p-1.5 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
         lucide.createIcons();
-        showToast("Security notifications log cleared.", "info");
+    }
+
+    function markAsRead(id) {
+        fetch(`/api/v1/notifications/${id}/mark-read/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("Notification marked as read.", "success");
+                loadNotifications();
+            } else {
+                showToast("Action failed.", "error");
+            }
+        })
+        .catch(err => console.error("Error marking notification read:", err));
+    }
+
+    function deleteNotification(id) {
+        fetch(`/api/v1/notifications/${id}/`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (response.status === 204 || response.ok) {
+                showToast("Notification deleted.", "info");
+                loadNotifications();
+            } else {
+                showToast("Failed to delete notification.", "error");
+            }
+        })
+        .catch(err => console.error("Error deleting notification:", err));
+    }
+
+    function clearNotifications() {
+        fetch('/api/v1/notifications/mark-all-read/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                showToast("All security notifications marked as read.", "info");
+                loadNotifications();
+            } else {
+                showToast("Action failed.", "error");
+            }
+        })
+        .catch(err => console.error("Error marking all read:", err));
+    }
+
+    function formatTime(dateStr) {
+        const date = new Date(dateStr);
+        const seconds = Math.floor((new Date() - date) / 1000);
+        if (seconds < 60) return 'Just now';
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        return date.toLocaleDateString();
     }
 </script>
 {% endblock %}

@@ -22,15 +22,15 @@
                 <!-- Outer Ring -->
                 <svg class="w-full h-full transform -rotate-90">
                     <circle cx="80" cy="80" r="70" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="12" fill="transparent"/>
-                    <circle cx="80" cy="80" r="70" stroke="currentColor" class="text-emerald-500" stroke-width="12" fill="transparent" stroke-dasharray="440" stroke-dashoffset="374"/> <!-- 15% Offset -->
+                    <circle id="risk-dial-circle" cx="80" cy="80" r="70" stroke="currentColor" class="text-emerald-500" stroke-width="12" fill="transparent" stroke-dasharray="440" stroke-dashoffset="374"/> <!-- 15% Offset -->
                 </svg>
                 <div class="absolute flex flex-col items-center">
-                    <span class="text-3xl font-black text-slate-800 dark:text-white">15%</span>
-                    <span class="text-[10px] text-emerald-500 font-bold uppercase tracking-wider">Very Low Risk</span>
+                    <span id="risk-dial-percentage" class="text-3xl font-black text-slate-800 dark:text-white">15%</span>
+                    <span id="risk-dial-label" class="text-[10px] text-emerald-500 font-bold uppercase tracking-wider">Very Low Risk</span>
                 </div>
             </div>
             
-            <p class="text-xs text-slate-400">Based on active patrol counts, low emergency trigger rates, and clear weather patterns.</p>
+            <p id="risk-dial-description" class="text-xs text-slate-400">Based on active patrol counts, low emergency trigger rates, and clear weather patterns.</p>
         </div>
 
         <!-- Predictive AI Threat Scanner Input -->
@@ -94,17 +94,107 @@
 
 <script>
     function analyzeScenario() {
-        const scenario = document.getElementById('ai-scenario').value;
+        const scenario = document.getElementById('ai-scenario').value.trim();
         if(!scenario) {
             showToast("Please type a scenario first.", "warning");
             return;
         }
         
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            showToast("You must be logged in to analyze scenarios.", "danger");
+            return;
+        }
+        
         showToast("Analyzing scenario using AI...", "info");
-        setTimeout(() => {
-            document.getElementById('analysis-output').classList.remove('hidden');
-            showToast("Analysis complete.", "success");
-        }, 1200);
+        
+        fetch('/api/v1/incidents/analyze-scenario/', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ scenario: scenario })
+        })
+        .then(res => {
+            if (!res.ok) {
+                throw new Error("Failed to analyze scenario.");
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'success' && data.data) {
+                const analysis = data.data;
+                const outputDiv = document.getElementById('analysis-output');
+                outputDiv.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-bold text-blue-500 flex items-center gap-1"><i data-lucide="cpu" class="w-4 h-4"></i> ShieldCampus AI Recommendation</span>
+                        <span class="font-mono text-slate-400">RISK: <span class="text-amber-500 font-bold">${analysis.risk_level.toUpperCase()} (${analysis.emergency_score * 10}%)</span></span>
+                    </div>
+                    <p class="text-xs text-slate-700 dark:text-slate-300 mt-2">
+                        <strong>Recommended Action:</strong> ${analysis.recommended_action}<br>
+                        <strong>Suggestions:</strong> ${analysis.suggestions}
+                    </p>
+                `;
+                outputDiv.classList.remove('hidden');
+                lucide.createIcons();
+                showToast("Analysis complete.", "success");
+            } else {
+                showToast("Failed to analyze scenario.", "danger");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast("Error analyzing scenario.", "danger");
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadSafetyRiskRating();
+    });
+
+    function loadSafetyRiskRating() {
+        const token = localStorage.getItem('access_token');
+        if (!token) return;
+
+        fetch('/api/v1/emergency/sos/stats/', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.status === 'success' && res.data) {
+                const data = res.data;
+                const percent = data.risk_percent;
+                const label = data.risk_label;
+                const color = data.risk_color;
+                const activeCount = data.active_sos;
+                const resolvedCount = data.resolved_sos;
+
+                document.getElementById('risk-dial-percentage').textContent = `${percent}%`;
+                
+                const labelEl = document.getElementById('risk-dial-label');
+                labelEl.textContent = label;
+                labelEl.className = `text-[10px] font-bold uppercase tracking-wider text-${color}-500`;
+
+                const descEl = document.getElementById('risk-dial-description');
+                descEl.textContent = `Currently there are ${activeCount} active SOS alerts and ${resolvedCount} resolved safety incidents on campus.`;
+
+                const circle = document.getElementById('risk-dial-circle');
+                const offset = 440 - (440 * percent / 100);
+                circle.setAttribute('stroke-dashoffset', offset);
+                
+                circle.classList.forEach(cls => {
+                    if (cls.startsWith('text-')) {
+                        circle.classList.remove(cls);
+                    }
+                });
+                circle.classList.add(`text-${color}-500`);
+            }
+        })
+        .catch(err => console.error("Error loading safety risk rating:", err));
     }
 </script>
 {% endblock %}

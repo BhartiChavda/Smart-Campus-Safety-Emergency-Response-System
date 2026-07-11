@@ -16,26 +16,72 @@
             <thead>
                 <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase">
                     <th class="p-4">Name</th>
-                    <th class="p-4">Roll</th>
-                    <th class="p-4">Department</th>
+                    <th class="p-4">Username / Roll</th>
+                    <th class="p-4">Department / Year</th>
                     <th class="p-4">Contact</th>
-                    <th class="p-4">Med Warnings</th>
+                    <th class="p-4">Med Notes</th>
                     <th class="p-4 text-right font-bold">Options</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
-                    <td class="p-4 font-bold">Alex Carter</td>
-                    <td class="p-4">#2026CS88</td>
-                    <td class="p-4">Computer Science</td>
-                    <td class="p-4 font-mono">+1 (555) 123-4567</td>
-                    <td class="p-4 text-amber-500 font-medium">Asthma</td>
-                    <td class="p-4 text-right">
-                        <button onclick="showToast('Locking student account...', 'warning')" class="text-xs text-red-500 hover:underline">Flag Account</button>
-                    </td>
+            <tbody id="students-tbody">
+                <tr>
+                    <td colspan="6" class="p-4 text-center text-slate-400">Loading student directory...</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('/api/v1/auth/users/?role=student', {
+        headers: {
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(res => res.json())
+    .then(res => {
+        const tbody = document.getElementById('students-tbody');
+        tbody.innerHTML = '';
+        if (res.status === 'success' && res.data) {
+            if (res.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">No active students found in roster.</td></tr>';
+                return;
+            }
+            res.data.forEach(student => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-100/30 dark:hover:bg-slate-800/20";
+                
+                const medNotes = student.medical_notes || "None";
+                const medNotesClass = student.medical_notes ? "text-amber-500 font-medium" : "text-slate-400";
+                
+                row.innerHTML = `
+                    <td class="p-4 font-bold">${student.full_name || student.username}</td>
+                    <td class="p-4 font-mono">#${student.username}</td>
+                    <td class="p-4">${student.department || 'General'} | Year ${student.academic_year || 'N/A'}</td>
+                    <td class="p-4 font-mono">${student.phone_number || 'N/A'}</td>
+                    <td class="p-4 ${medNotesClass}">${medNotes}</td>
+                    <td class="p-4 text-right">
+                        <button onclick="flagStudent('${student.id}')" class="text-xs text-red-500 hover:underline">Flag Account</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById('students-tbody').innerHTML = '<tr><td colspan="6" class="p-4 text-center text-red-500">Failed to load student data.</td></tr>';
+    });
+});
+
+function flagStudent(studentId) {
+    showToast(`Flagging student (ID: ${studentId}) for review...`, "warning");
+}
+</script>
+{% endblock %}
 {% endblock %}
