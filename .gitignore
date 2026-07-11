@@ -4,11 +4,9 @@ __pycache__/
 *.pyo
 *.pyd
 
-# Django local database and media
+# Django local database
 db.sqlite3
-media/
 /campus_safety/db.sqlite3
-/campus_safety/media/
 
 # Environment variables
 .env
