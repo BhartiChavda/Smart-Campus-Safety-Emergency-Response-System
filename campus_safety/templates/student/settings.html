@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Student Settings{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto py-6 space-y-6">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Settings & Preferences</h1>
+            <p class="text-xs text-slate-400">Configure theme, emergency notifications, and private logs.</p>
+        </div>
+        <i data-lucide="settings" class="w-6 h-6 text-blue-500"></i>
+    </div>
+
+    <div class="glass rounded-3xl p-6 border border-white/20 dark:border-slate-800/80 space-y-6">
+        <!-- Notification Settings -->
+        <div>
+            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+                <i data-lucide="bell" class="w-4 h-4"></i> Notification Channels
+            </h3>
+            
+            <div class="space-y-4 text-xs">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold">Instant SMS Emergency Alerts</p>
+                        <p class="text-slate-400">Send SMS warnings on SOS triggers near your current block.</p>
+                    </div>
+                    <input type="checkbox" checked class="w-4 h-4 accent-blue-600">
+                </div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold">Email Digest & Advisories</p>
+                        <p class="text-slate-400">Receive weather alerts and maintenance schedules weekly.</p>
+                    </div>
+                    <input type="checkbox" checked class="w-4 h-4 accent-blue-600">
+                </div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold">Continuous Location Streaming</p>
+                        <p class="text-slate-400">Automatically stream coordinates during active SOS alerts.</p>
+                    </div>
+                    <input type="checkbox" checked class="w-4 h-4 accent-blue-600">
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800">
+
+        <!-- Theme Preferences -->
+        <div>
+            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4"></i> Display Preferences
+            </h3>
+            <div class="flex gap-4">
+                <button onclick="setThemeDirect('dark')" class="flex-1 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex flex-col items-center justify-center font-bold text-xs gap-2">
+                    <i data-lucide="moon" class="w-5 h-5 text-indigo-400"></i>
+                    Dark Mode
+                </button>
+                <button onclick="setThemeDirect('light')" class="flex-1 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white text-slate-900 flex flex-col items-center justify-center font-bold text-xs gap-2">
+                    <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+                    Light Mode
+                </button>
+            </div>
+        </div>
+
+        <!-- Danger Area -->
+        <hr class="border-slate-200 dark:border-slate-800">
+        <div>
+            <h3 class="font-bold text-sm uppercase tracking-wider text-red-500 mb-4 flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i> Danger Zone
+            </h3>
+            <button onclick="deleteAccount()" class="px-5 py-3 border border-red-500/30 hover:bg-red-500/10 text-red-500 font-bold rounded-xl text-xs transition-all">
+                Deactivate ShieldCampus Account
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setThemeDirect(theme) {
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            localStorage.theme = 'dark';
+        } else {
+            document.documentElement.classList.remove('dark');
+            localStorage.theme = 'light';
+        }
+        showToast(`Switched to ${theme.toUpperCase()} theme.`, 'success');
+    }
+
+    function deleteAccount() {
+        const conf = confirm("Are you sure you want to deactivate your campus safety account?");
+        if(conf) {
+            showToast("Account deactivation requested.", "danger");
+        }
+    }
+</script>
+{% endblock %}

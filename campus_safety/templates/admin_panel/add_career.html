@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Add Career Post{% endblock %}
+{% block content %}
+<div class="flex items-center justify-center min-h-[calc(100vh-10rem)] p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-white/20 dark:border-slate-800/80 space-y-4">
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">Add New Career Post</h3>
+        <form onsubmit="handleCreateCareer(event)" class="space-y-3 text-xs">
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Job Title</label>
+                <input type="text" id="job-title" required class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g. IT Helpdesk Assistant">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Department / Organization</label>
+                <input type="text" id="job-dept" required class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g. Campus IT Department">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Job Classification</label>
+                <select id="job-class" class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500">
+                    <option value="Campus Job">Campus Work-Study</option>
+                    <option value="Internship">Internship</option>
+                    <option value="Off-Campus">Off-Campus Position</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Hourly Wage / Salary</label>
+                <input type="text" id="job-wage" required class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g. $18.50/hr">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Office Location</label>
+                <input type="text" id="job-loc" required class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500" placeholder="e.g. Central Library, Rm 102">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Job Description</label>
+                <textarea id="job-desc" rows="3" required class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm focus:ring-2 focus:ring-blue-500" placeholder="Write role expectations, shift timings..."></textarea>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <a href="/admin-panel/careers/" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-xs text-center flex items-center justify-center text-slate-700 dark:text-slate-250">Cancel</a>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Add Career Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function handleCreateCareer(e) {
+        e.preventDefault();
+        showToast("Career posting published successfully!", "success");
+        setTimeout(() => {
+            window.location.href = "/admin-panel/careers/";
+        }, 1200);
+    }
+</script>
+{% endblock %}

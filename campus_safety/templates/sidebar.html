@@ -1,0 +1,151 @@
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed inset-y-0 left-0 w-64 z-30 bg-slate-900 border-r border-slate-800/80 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col justify-between">
+    <div>
+        <!-- Logo Header -->
+        <div class="h-16 flex items-center gap-3 px-6 border-b border-slate-800/80 bg-slate-950/40">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i data-lucide="shield" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-white text-lg tracking-tight leading-none">ShieldCampus</h1>
+                <span class="text-[9px] text-blue-400 font-bold uppercase tracking-wider">Safety Hub</span>
+            </div>
+            <!-- Mobile Close Button -->
+            <button onclick="toggleSidebar()" class="md:hidden ml-auto text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation List -->
+        <nav class="p-4 space-y-1 overflow-y-auto max-h-[calc(100vh-12rem)]">
+            
+            <!-- Dynamic Portal Links -->
+            {% if '/student/' in request.path %}
+                <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Student Panel</p>
+                <a href="/student/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/dashboard/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </a>
+                <a href="/student/sos/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 animate-pulse my-2">
+                    <i data-lucide="alert-octagon" class="w-4 h-4 text-red-500"></i> EMERGENCY SOS
+                </a>
+                <a href="/student/report/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/report/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="megaphone" class="w-4 h-4"></i> Report Incident
+                </a>
+                <a href="/student/location/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/location/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i> Live Location
+                </a>
+                <a href="/student/risk-detection/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/risk-detection/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="brain" class="w-4 h-4"></i> AI Risk Detection
+                </a>
+                <a href="/student/contacts/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/contacts/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="phone-call" class="w-4 h-4"></i> Emergency Contacts
+                </a>
+                <a href="/student/notifications/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/notifications/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="bell" class="w-4 h-4"></i> Notifications
+                </a>
+                <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-4 mb-2">Academic & Career</p>
+                <a href="/student/career-guidance/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/career-guidance/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="compass" class="w-4 h-4"></i> Career Guidance
+                </a>
+                <a href="/student/jobs/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/jobs/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="briefcase" class="w-4 h-4"></i> Jobs Portal
+                </a>
+                <a href="/student/scholarships/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/student/scholarships/' in request.path %}bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Scholarships
+                </a>
+            {% elif '/security/' in request.path %}
+                <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Security Portal</p>
+                <a href="/security/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/dashboard/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </a>
+                <a href="/security/requests/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/requests/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="alert-octagon" class="w-4 h-4"></i> SOS Requests
+                </a>
+                <a href="/security/reports/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/reports/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="megaphone" class="w-4 h-4"></i> Incident Reports
+                </a>
+                <a href="/security/tracking/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/tracking/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i> Live Tracking
+                </a>
+                <a href="/security/students/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/students/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="users" class="w-4 h-4"></i> Student Directory
+                </a>
+                <a href="/security/analytics/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/analytics/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i> Analytics
+                </a>
+                <a href="/security/notifications/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/security/notifications/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="bell" class="w-4 h-4"></i> Notifications
+                </a>
+            {% elif '/admin-panel/' in request.path %}
+                <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Admin Panel</p>
+                <a href="/admin-panel/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/dashboard/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </a>
+                <a href="/admin-panel/users/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/users/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="users-2" class="w-4 h-4"></i> Users Directory
+                </a>
+                <a href="/admin-panel/students/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/students/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Students List
+                </a>
+                <a href="/admin-panel/security-staff/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/security-staff/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="shield" class="w-4 h-4"></i> Security Staff
+                </a>
+                <a href="/admin-panel/incidents/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/incidents/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="file-warning" class="w-4 h-4"></i> Incidents Log
+                </a>
+                <a href="/admin-panel/emergency-alerts/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/emergency-alerts/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="alert-octagon" class="w-4 h-4"></i> Emergency Alerts
+                </a>
+                <a href="/admin-panel/careers/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/careers/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="briefcase" class="w-4 h-4"></i> Careers Admin
+                </a>
+                <a href="/admin-panel/scholarships/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/scholarships/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="award" class="w-4 h-4"></i> Scholarships Admin
+                </a>
+                <a href="/admin-panel/reports/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/reports/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Export Reports
+                </a>
+                <a href="/admin-panel/analytics/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {% if '/admin-panel/analytics/' in request.path %}bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-lg shadow-indigo-500/20{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+                    <i data-lucide="pie-chart" class="w-4 h-4"></i> System Analytics
+                </a>
+            {% else %}
+                <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Gateways</p>
+                <a href="/auth/login/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Login Page
+                </a>
+                <a href="/student/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i> Student Portal
+                </a>
+                <a href="/security/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <i data-lucide="shield" class="w-4 h-4"></i> Security Portal
+                </a>
+                <a href="/admin-panel/dashboard/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <i data-lucide="user-cog" class="w-4 h-4"></i> Admin Panel
+                </a>
+            {% endif %}
+        </nav>
+    </div>
+
+    <!-- Sidebar Bottom Profile Section -->
+    <div class="p-4 border-t border-slate-800/80 bg-slate-950/20">
+        <div class="flex items-center gap-3 mb-3">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="w-10 h-10 rounded-full border border-blue-500/40 object-cover">
+            <div>
+                <p class="text-sm font-bold text-white">Alex Carter</p>
+                <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                    {% if '/student/' in request.path %}Student{% elif '/security/' in request.path %}Security{% elif '/admin-panel/' in request.path %}Admin{% else %}Guest{% endif %}
+                </p>
+            </div>
+        </div>
+        <a href="/auth/login/" class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 bg-red-950/20 border border-red-500/10 hover:bg-red-950/40 transition-all">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+        </a>
+    </div>
+</aside>
+
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('-translate-x-full');
+    }
+</script>

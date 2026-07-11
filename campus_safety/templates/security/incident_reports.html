@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Incident Reports{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Student Incident Reports</h1>
+            <p class="text-xs text-slate-400">Review non-emergency threat reports, vandalism, theft, or hazard alerts.</p>
+        </div>
+        <div class="flex gap-2">
+            <input type="text" id="report-search" placeholder="Search report details..." class="px-4 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none">
+            <select id="report-status-filter" class="px-3 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none">
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="resolved">Resolved</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Reports Table / Card List -->
+    <div class="glass rounded-3xl border border-white/20 dark:border-slate-800/80 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
+                        <th class="p-4">Category</th>
+                        <th class="p-4">Description</th>
+                        <th class="p-4">Location</th>
+                        <th class="p-4">Severity</th>
+                        <th class="p-4">Reporter</th>
+                        <th class="p-4">Date</th>
+                        <th class="p-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-850">
+                    <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
+                        <td class="p-4 font-bold text-amber-500">Property Damage</td>
+                        <td class="p-4 max-w-xs truncate">Broken glass panel at entrance door of Science Annex Block. Sparks exposed.</td>
+                        <td class="p-4">Science Annex Door</td>
+                        <td class="p-4"><span class="px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded font-bold">MEDIUM</span></td>
+                        <td class="p-4 text-slate-400 font-medium">Anonymous</td>
+                        <td class="p-4 text-slate-400">Today, 9:30 AM</td>
+                        <td class="p-4 text-right">
+                            <button onclick="resolveReport(this)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold">Resolve</button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
+                        <td class="p-4 font-bold text-blue-500">Theft</td>
+                        <td class="p-4 max-w-xs truncate">A red mountain bicycle stolen from library racks between 2 PM and 4 PM.</td>
+                        <td class="p-4">Library Bike Racks</td>
+                        <td class="p-4"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded font-bold">LOW</span></td>
+                        <td class="p-4">Jane Doe (Student)</td>
+                        <td class="p-4 text-slate-400">Yesterday, 4:15 PM</td>
+                        <td class="p-4 text-right">
+                            <button onclick="resolveReport(this)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold">Resolve</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function resolveReport(button) {
+        showToast("Incident report successfully marked as RESOLVED.", "success");
+        const row = button.closest('tr');
+        row.style.opacity = '0.4';
+        button.disabled = true;
+        button.innerText = "Resolved";
+        button.className = "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-lg font-bold cursor-not-allowed";
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Security Tracking{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Active Student GPS Radar</h1>
+            <p class="text-xs text-slate-400">Continuous coordinates feed of active users and emergency dispatch routes.</p>
+        </div>
+        <div class="flex gap-2">
+            <span class="px-3.5 py-1.5 bg-blue-500/10 border border-blue-500/20 text-blue-500 rounded-xl text-xs font-bold flex items-center gap-1.5"><i data-lucide="compass" class="w-4 h-4 animate-spin"></i> GIS Link Active</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Live Map Grid -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 lg:col-span-2 space-y-4">
+            <div id="tracking-map" class="h-[450px] w-full rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10"></div>
+        </div>
+
+        <!-- Sidebar Roster Info -->
+        <div class="space-y-6">
+            <!-- Active Students Panel -->
+            <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="users" class="text-blue-500 w-4 h-4"></i> Streaming Students (3)
+                </h3>
+                
+                <div class="space-y-3 text-xs">
+                    <div class="p-3 bg-slate-100 dark:bg-slate-900/40 rounded-xl border border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center">
+                        <div>
+                            <p class="font-bold">John Doe</p>
+                            <p class="text-[10px] text-slate-400">Science Block C</p>
+                        </div>
+                        <span class="px-2 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold rounded text-[9px] animate-pulse">SOS ACTIVE</span>
+                    </div>
+                    <div class="p-3 bg-slate-100 dark:bg-slate-900/40 rounded-xl border border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center">
+                        <div>
+                            <p class="font-bold">Jane Smith</p>
+                            <p class="text-[10px] text-slate-400">Library Racks</p>
+                        </div>
+                        <span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded text-[9px]">SAFE PATH</span>
+                    </div>
+                    <div class="p-3 bg-slate-100 dark:bg-slate-900/40 rounded-xl border border-slate-200/50 dark:border-slate-800/50 flex justify-between items-center">
+                        <div>
+                            <p class="font-bold">Mark Henderson</p>
+                            <p class="text-[10px] text-slate-400">Lincoln Dormitory</p>
+                        </div>
+                        <span class="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded text-[9px]">IDLE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Initialize interactive Leaflet map
+        const map = L.map('tracking-map').setView([23.0225, 72.5714], 16);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Add markers
+        const studentIconRed = L.divIcon({
+            html: '<div class="w-4 h-4 bg-red-500 rounded-full border-2 border-white ring-4 ring-red-500/30 animate-pulse"></div>',
+            className: 'custom-student-red',
+            iconSize: [16, 16]
+        });
+        const studentIconBlue = L.divIcon({
+            html: '<div class="w-4 h-4 bg-blue-500 rounded-full border-2 border-white ring-4 ring-blue-500/30"></div>',
+            className: 'custom-student-blue',
+            iconSize: [16, 16]
+        });
+        
+        L.marker([23.0220, 72.5710], {icon: studentIconRed}).addTo(map).bindPopup("<b>John Doe (SOS)</b>");
+        L.marker([23.0232, 72.5720], {icon: studentIconBlue}).addTo(map).bindPopup("<b>Jane Smith (Safe Route)</b>");
+    });
+</script>
+{% endblock %}

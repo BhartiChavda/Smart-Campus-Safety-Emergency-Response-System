@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Security Staff{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Active Patrol Staff Directory</h1>
+            <p class="text-xs text-slate-400">Manage security officers ranks, shifts, and check-in status logs.</p>
+        </div>
+        <i data-lucide="shield" class="w-6 h-6 text-blue-500"></i>
+    </div>
+
+    <!-- Security Staff Table -->
+    <div class="glass rounded-3xl border border-white/20 dark:border-slate-800/80 overflow-hidden">
+        <table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="bg-slate-100 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase">
+                    <th class="p-4">Officer Name</th>
+                    <th class="p-4">Badge ID</th>
+                    <th class="p-4">Zone Coverage</th>
+                    <th class="p-4">Current Shift</th>
+                    <th class="p-4">Radio Channel</th>
+                    <th class="p-4 text-right">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
+                    <td class="p-4 font-bold">Marcus Vance</td>
+                    <td class="p-4 font-mono">#SC-9044</td>
+                    <td class="p-4">Zone Alpha (Science Dept)</td>
+                    <td class="p-4">Night Shift (8 PM - 8 AM)</td>
+                    <td class="p-4 font-mono">CH-14 (156.7 MHz)</td>
+                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">ACTIVE</span></td>
+                </tr>
+                <tr class="hover:bg-slate-100/30 dark:hover:bg-slate-800/20">
+                    <td class="p-4 font-bold">Officer Martinez</td>
+                    <td class="p-4 font-mono">#SC-8812</td>
+                    <td class="p-4">Zone Beta (Dormitories)</td>
+                    <td class="p-4">Night Shift (8 PM - 8 AM)</td>
+                    <td class="p-4 font-mono">CH-14 (156.7 MHz)</td>
+                    <td class="p-4 text-right"><span class="px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold rounded">ACTIVE</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

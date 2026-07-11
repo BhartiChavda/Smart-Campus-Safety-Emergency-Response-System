@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Notifications{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto py-6 space-y-6">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Campus Alerts & Notifications</h1>
+            <p class="text-xs text-slate-400">Emergency notifications, weather advisories, and system warnings.</p>
+        </div>
+        <button onclick="clearAllNotifications()" class="text-xs font-semibold text-blue-500 hover:underline">Clear All</button>
+    </div>
+
+    <div class="space-y-3" id="notifications-list">
+        <!-- Critical SOS -->
+        <div class="glass p-5 rounded-2xl border border-red-500/20 bg-gradient-to-r from-red-500/5 to-transparent flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center flex-shrink-0 animate-pulse">
+                <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex justify-between items-start">
+                    <h4 class="font-bold text-sm text-red-500">SOS ALERT ACTIVATED</h4>
+                    <span class="text-[10px] text-slate-400">10 mins ago</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">An SOS emergency alert has been raised at the Science Block. Emergency services have been dispatched. Avoid the area.</p>
+            </div>
+        </div>
+
+        <!-- Weather Advisory -->
+        <div class="glass p-5 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/5 to-transparent flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="cloud-lightning" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex justify-between items-start">
+                    <h4 class="font-bold text-sm text-amber-500">WEATHER ADVISORY</h4>
+                    <span class="text-[10px] text-slate-400">2 hours ago</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Heavy thunderstorm and high wind warning starting from 3 PM. Shuttle services might be delayed.</p>
+            </div>
+        </div>
+
+        <!-- Maintenance Note -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="info" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex justify-between items-start">
+                    <h4 class="font-bold text-sm">PATHWAY UPGRADES</h4>
+                    <span class="text-[10px] text-slate-400">1 day ago</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Lighting audit has been finished for Library walkway. 5 new LED poles installed.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function clearAllNotifications() {
+        document.getElementById('notifications-list').innerHTML = `
+            <div class="text-center py-12 text-slate-400">
+                <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 opacity-30"></i>
+                <p class="text-sm font-medium">No new notifications</p>
+            </div>
+        `;
+        lucide.createIcons();
+        showToast("All notifications cleared.", "info");
+    }
+</script>
+{% endblock %}

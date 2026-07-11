@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Security Profile{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto py-6 space-y-6">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Security Officer Details</h1>
+            <p class="text-xs text-slate-400">View rank, assigned patrol blocks, shift timelines and badges.</p>
+        </div>
+        <button onclick="openProfileUpdateModal()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all" title="Update Profile">
+            <i data-lucide="user-cog" class="w-6 h-6 text-blue-500"></i>
+        </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Main Badge -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 flex flex-col items-center text-center space-y-4">
+            <div class="relative">
+                <img id="profile-img" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="w-28 h-28 rounded-full object-cover border-4 border-blue-500 shadow-2xl">
+                <button onclick="triggerImgUpload()" class="absolute bottom-0 right-0 p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full shadow-lg">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                </button>
+                <input type="file" id="profile-img-file" class="hidden" accept="image/*" onchange="previewImg(event)">
+            </div>
+            <div>
+                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white" id="profile-name">Alex Carter</h3>
+                <p class="text-xs text-blue-500 font-bold uppercase tracking-wider" id="profile-role">Rank: Senior Dispatcher</p>
+                <p class="text-xs text-slate-400 mt-1" id="profile-badge">Badge ID: #SC-9044</p>
+            </div>
+        </div>
+
+        <!-- Shift & Rota -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 md:col-span-2 space-y-4">
+            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-400 border-b pb-1">Duty Roster</h3>
+            
+            <div class="grid grid-cols-2 gap-4 text-xs">
+                <div>
+                    <span class="text-slate-400">Username</span>
+                    <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-username">alex_carter</p>
+                </div>
+                <div>
+                    <span class="text-slate-400">Email Address</span>
+                    <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-email">alex.carter@campus.edu</p>
+                </div>
+                <div>
+                    <span class="text-slate-400">Active Shift</span>
+                    <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-shift">Night Patrol (8:00 PM - 8:00 AM)</p>
+                </div>
+                <div>
+                    <span class="text-slate-400">Assigned Zone</span>
+                    <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-zone">Zone Alpha (Science & Dorm Blocks)</p>
+                </div>
+                <div>
+                    <span class="text-slate-400">Supervisor</span>
+                    <p class="font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-supervisor">Captain Marcus Vance</p>
+                </div>
+                <div>
+                    <span class="text-slate-400">Radio Channel</span>
+                    <p class="font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5" id="profile-radio">VHF CH-14 (156.700 MHz)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Update Modal -->
+<div id="profile-update-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-2xl rounded-3xl p-6 shadow-2xl border border-white/20 dark:border-slate-800/80 space-y-4">
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white">Update Security Profile</h3>
+        <form onsubmit="saveProfileUpdate(event)" class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+                    <input type="text" id="input-name" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Username</label>
+                    <input type="text" id="input-username" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                    <input type="email" id="input-email" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Change Password</label>
+                    <input type="password" id="input-password" class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500" placeholder="•••••••• (Leave blank to keep current)">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rank Title</label>
+                    <input type="text" id="input-role" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Active Shift</label>
+                    <input type="text" id="input-shift" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Assigned Zone</label>
+                    <input type="text" id="input-zone" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Supervisor</label>
+                    <input type="text" id="input-supervisor" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Radio Channel</label>
+                    <input type="text" id="input-radio" required class="w-full px-3 py-2 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-xs focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeProfileUpdateModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-xs text-slate-700 dark:text-slate-250">Cancel</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function triggerImgUpload() {
+        document.getElementById('profile-img-file').click();
+    }
+
+    function previewImg(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('profile-img').src = e.target.result;
+                const topbarAvatars = document.querySelectorAll('img[alt="User Profile"]');
+                topbarAvatars.forEach(img => {
+                    img.src = e.target.result;
+                });
+                showToast("Profile image updated successfully.", "success");
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function openProfileUpdateModal() {
+        document.getElementById('input-name').value = document.getElementById('profile-name').textContent.trim();
+        document.getElementById('input-username').value = document.getElementById('profile-username').textContent.trim();
+        document.getElementById('input-email').value = document.getElementById('profile-email').textContent.trim();
+        document.getElementById('input-password').value = ""; // Always blank on open
+        document.getElementById('input-role').value = document.getElementById('profile-role').textContent.replace('Rank:', '').trim();
+        document.getElementById('input-shift').value = document.getElementById('profile-shift').textContent.trim();
+        document.getElementById('input-zone').value = document.getElementById('profile-zone').textContent.trim();
+        document.getElementById('input-supervisor').value = document.getElementById('profile-supervisor').textContent.trim();
+        document.getElementById('input-radio').value = document.getElementById('profile-radio').textContent.trim();
+
+        document.getElementById('profile-update-modal').classList.remove('hidden');
+    }
+
+    function closeProfileUpdateModal() {
+        document.getElementById('profile-update-modal').classList.add('hidden');
+    }
+
+    function saveProfileUpdate(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('input-name').value.trim();
+        const username = document.getElementById('input-username').value.trim();
+        const email = document.getElementById('input-email').value.trim();
+        const password = document.getElementById('input-password').value;
+        const role = document.getElementById('input-role').value.trim();
+        const shift = document.getElementById('input-shift').value.trim();
+        const zone = document.getElementById('input-zone').value.trim();
+        const supervisor = document.getElementById('input-supervisor').value.trim();
+        const radio = document.getElementById('input-radio').value.trim();
+
+        // Update profile labels
+        document.getElementById('profile-name').textContent = name;
+        document.getElementById('profile-username').textContent = username;
+        document.getElementById('profile-email').textContent = email;
+        document.getElementById('profile-role').textContent = 'Rank: ' + role;
+        document.getElementById('profile-shift').textContent = shift;
+        document.getElementById('profile-zone').textContent = zone;
+        document.getElementById('profile-supervisor').textContent = supervisor;
+        document.getElementById('profile-radio').textContent = radio;
+
+        // Update global sidebar/navbar text elements
+        const navbarPName = document.querySelector('button[onclick="toggleProfileMenu()"] p.text-xs');
+        if (navbarPName) navbarPName.textContent = name;
+
+        const sidebarPName = document.querySelector('aside p.text-sm.font-bold');
+        if (sidebarPName) sidebarPName.textContent = name;
+
+        closeProfileUpdateModal();
+        if (password) {
+            showToast("Profile and password updated successfully.", "success");
+        } else {
+            showToast("Profile details updated successfully.", "success");
+        }
+    }
+</script>
+{% endblock %}

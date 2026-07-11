@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Scholarships{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Scholarships & Financial Grants</h1>
+            <p class="text-xs text-slate-400">Discover active safety grants, merit fellowships, and technical aid awards.</p>
+        </div>
+        <i data-lucide="award" class="w-6 h-6 text-blue-500"></i>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Scholarship Card 1 -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+                <div class="flex justify-between items-start">
+                    <span class="px-2.5 py-0.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 font-bold text-[9px] rounded uppercase">Academic Merit</span>
+                    <span class="text-sm font-bold text-emerald-500 font-mono">$5,000/Sem</span>
+                </div>
+                <h3 class="font-extrabold text-lg">Dean's Technology Excellence Award</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Offered by Department of Computer Science. Requires GPA above 3.8 and active campus contribution logs.</p>
+                <div class="pt-2 text-xs space-y-1">
+                    <p class="text-slate-400"><strong class="text-slate-500 dark:text-slate-300">Eligibility:</strong> Third-Year or Fourth-Year CS Major</p>
+                    <p class="text-slate-400"><strong class="text-slate-500 dark:text-slate-300">Deadline:</strong> July 30, 2026</p>
+                </div>
+            </div>
+            <button onclick="applyScholarship('Deans Merit Award')" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all">
+                Apply for Grant
+            </button>
+        </div>
+
+        <!-- Scholarship Card 2 -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+                <div class="flex justify-between items-start">
+                    <span class="px-2.5 py-0.5 bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 font-bold text-[9px] rounded uppercase">Campus Safety Fund</span>
+                    <span class="text-sm font-bold text-emerald-500 font-mono">$2,500/Sem</span>
+                </div>
+                <h3 class="font-extrabold text-lg">ShieldCampus Leadership Fellowship</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Awarded to student developers contributing to emergency software platforms or volunteering with medical responders.</p>
+                <div class="pt-2 text-xs space-y-1">
+                    <p class="text-slate-400"><strong class="text-slate-500 dark:text-slate-300">Eligibility:</strong> All enrolled undergraduate students</p>
+                    <p class="text-slate-400"><strong class="text-slate-500 dark:text-slate-300">Deadline:</strong> August 15, 2026</p>
+                </div>
+            </div>
+            <button onclick="applyScholarship('ShieldCampus Fellowship')" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all">
+                Apply for Grant
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function applyScholarship(name) {
+        showToast(`Scholarship application for "${name}" submitted.`, "success");
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Emergency Contacts{% endblock %}
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto py-6">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Emergency Contacts Directory</h1>
+            <p class="text-xs text-slate-400">Immediate access to campus police, dispatchers, medical stations, and private circles.</p>
+        </div>
+        <i data-lucide="phone" class="w-6 h-6 text-blue-500"></i>
+    </div>
+
+    <!-- Official Contacts Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Campus Security -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Campus Police & Security</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">24/7 Security Patrols</p>
+                    <p class="font-mono text-sm font-bold text-red-500 mt-1">+1 (555) 911-3000</p>
+                </div>
+            </div>
+            <a href="tel:+15559113000" class="p-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-xl transition-all">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+            </a>
+        </div>
+
+        <!-- Medical Center -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                    <i data-lucide="ambulance" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Campus Medical Center</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Accidents & Ambulance Dispatch</p>
+                    <p class="font-mono text-sm font-bold text-blue-500 mt-1">+1 (555) 911-4000</p>
+                </div>
+            </div>
+            <a href="tel:+15559114000" class="p-3 bg-blue-500/10 hover:bg-blue-500/20 text-blue-500 rounded-xl transition-all">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+            </a>
+        </div>
+
+        <!-- Fire Department -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+                    <i data-lucide="flame" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Fire Dispatch Station</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Fires & Hazmat Safety</p>
+                    <p class="font-mono text-sm font-bold text-orange-500 mt-1">+1 (555) 911-5000</p>
+                </div>
+            </div>
+            <a href="tel:+15559115000" class="p-3 bg-orange-500/10 hover:bg-orange-500/20 text-orange-500 rounded-xl transition-all">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+            </a>
+        </div>
+
+        <!-- Mental Health Hotline -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                    <i data-lucide="smile" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-white">Crisis counseling & Care</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Stress, anxiety, & mental wellness support</p>
+                    <p class="font-mono text-sm font-bold text-indigo-500 mt-1">+1 (555) 911-8888</p>
+                </div>
+            </div>
+            <a href="tel:+15559118888" class="p-3 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 rounded-xl transition-all">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Personal Emergency Circle section -->
+    <div class="glass rounded-3xl p-5 md:p-6 border border-white/20 dark:border-slate-800/80 space-y-4">
+        <div class="flex justify-between items-center pb-2 border-b border-slate-200/50 dark:border-slate-800/50">
+            <h2 class="font-bold text-lg flex items-center gap-2">
+                <i data-lucide="users" class="text-blue-500 w-5 h-5"></i> Personal Emergency Contacts
+            </h2>
+            <button onclick="openAddContactModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add New
+            </button>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-800/60" id="personal-contacts-list">
+            <!-- Contact 1 -->
+            <div class="flex items-center justify-between py-4">
+                <div>
+                    <h4 class="font-semibold text-sm">Marcus Carter</h4>
+                    <p class="text-xs text-slate-400">Father | Guardian</p>
+                    <p class="font-mono text-xs text-slate-500 mt-1">+1 (555) 123-4567</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="tel:+15551234567" class="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300">
+                        <i data-lucide="phone" class="w-4 h-4"></i>
+                    </a>
+                    <button onclick="removeContact(this)" class="p-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-500">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Contact 2 -->
+            <div class="flex items-center justify-between py-4">
+                <div>
+                    <h4 class="font-semibold text-sm">Elena Carter</h4>
+                    <p class="text-xs text-slate-400">Mother | Guardian</p>
+                    <p class="font-mono text-xs text-slate-500 mt-1">+1 (555) 765-4321</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="tel:+15557654321" class="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300">
+                        <i data-lucide="phone" class="w-4 h-4"></i>
+                    </a>
+                    <button onclick="removeContact(this)" class="p-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-500">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Contact Modal (Simple Overlay hidden by default) -->
+<div id="add-contact-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl border border-white/20 dark:border-slate-800/80 space-y-4">
+        <h3 class="font-bold text-lg">Add Emergency Contact</h3>
+        
+        <div class="space-y-3">
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name</label>
+                <input type="text" id="new-contact-name" class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm" placeholder="e.g. Sarah Carter">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Relation</label>
+                <input type="text" id="new-contact-relation" class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm" placeholder="e.g. Sister">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Phone Number</label>
+                <input type="text" id="new-contact-phone" class="w-full px-4 py-2.5 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm" placeholder="e.g. +1 (555) 111-2222">
+            </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+            <button onclick="closeAddContactModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-xs">Cancel</button>
+            <button onclick="saveContact()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Save Contact</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openAddContactModal() {
+        document.getElementById('add-contact-modal').classList.remove('hidden');
+    }
+    function closeAddContactModal() {
+        document.getElementById('add-contact-modal').classList.add('hidden');
+    }
+    function saveContact() {
+        const name = document.getElementById('new-contact-name').value;
+        const rel = document.getElementById('new-contact-relation').value;
+        const phone = document.getElementById('new-contact-phone').value;
+
+        if(!name || !phone) {
+            showToast("Please fill all details", "danger");
+            return;
+        }
+
+        const list = document.getElementById('personal-contacts-list');
+        const item = document.createElement('div');
+        item.className = "flex items-center justify-between py-4";
+        item.innerHTML = `
+            <div>
+                <h4 class="font-semibold text-sm">${name}</h4>
+                <p class="text-xs text-slate-400">${rel}</p>
+                <p class="font-mono text-xs text-slate-500 mt-1">${phone}</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="tel:${phone}" class="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300">
+                    <i data-lucide="phone" class="w-4 h-4"></i>
+                </a>
+                <button onclick="removeContact(this)" class="p-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-500">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        `;
+        list.appendChild(item);
+        lucide.createIcons();
+        closeAddContactModal();
+        showToast("Contact added successfully.", "success");
+    }
+
+    function removeContact(button) {
+        button.closest('.flex.items-center').remove();
+        showToast("Contact removed.", "warning");
+    }
+</script>
+{% endblock %}

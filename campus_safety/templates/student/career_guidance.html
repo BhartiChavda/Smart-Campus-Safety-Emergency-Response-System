@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | AI Career Guidance{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">AI Career Co-Pilot</h1>
+            <p class="text-xs text-slate-400">Intelligent job matches, learning roadmaps, and resume insights based on academic safety logs.</p>
+        </div>
+        <i data-lucide="compass" class="w-6 h-6 text-blue-500"></i>
+    </div>
+
+    <!-- Career Stats and Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Resume Score Gauge -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 flex flex-col items-center justify-center text-center">
+            <h3 class="font-bold text-xs text-slate-400 uppercase tracking-wider mb-4">Resume Fit Score</h3>
+            <div class="relative w-32 h-32 flex items-center justify-center">
+                <svg class="w-full h-full transform -rotate-90">
+                    <circle cx="64" cy="64" r="54" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="8" fill="transparent"/>
+                    <circle cx="64" cy="64" r="54" stroke="currentColor" class="text-blue-500" stroke-width="8" fill="transparent" stroke-dasharray="339" stroke-dashoffset="68"/> <!-- 80% score -->
+                </svg>
+                <span class="absolute text-2xl font-black text-slate-800 dark:text-white">80%</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-4">Resume matches 8 out of 10 keywords for software engineer posts.</p>
+        </div>
+
+        <!-- Learning roadmap summary -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 md:col-span-2 space-y-4">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="milestone" class="text-blue-500 w-5 h-5"></i> Active Skill Recommendations
+            </h3>
+            
+            <div class="space-y-3 text-xs">
+                <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                        <span>Django & REST API Development</span>
+                        <span>75% Complete</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div class="bg-blue-500 h-full rounded-full" style="width: 75%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                        <span>System Architecture Design</span>
+                        <span>40% Complete</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div class="bg-indigo-500 h-full rounded-full" style="width: 40%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between font-semibold mb-1">
+                        <span>Database Query Optimization (SQLite/PostgreSQL)</span>
+                        <span>90% Complete</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div class="bg-emerald-500 h-full rounded-full" style="width: 90%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Career Roadmap Timeline -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- AI Guidance Recommendations -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 lg:col-span-2 space-y-4">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+                <i data-lucide="sparkles" class="text-indigo-500 w-5 h-5"></i> Personalized Learning Roadmap
+            </h3>
+            
+            <div class="relative pl-6 border-l border-slate-200 dark:border-slate-800 space-y-6">
+                <!-- Step 1 -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-1.5 w-4 h-4 bg-emerald-500 rounded-full border-4 border-white dark:border-slate-900 shadow"></span>
+                    <h4 class="font-bold text-sm text-emerald-500">Completed: Fundamental Python and OOP</h4>
+                    <p class="text-xs text-slate-400 mt-1">Mastered basic classes, generators, and data structure implementations.</p>
+                </div>
+                <!-- Step 2 -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-1.5 w-4 h-4 bg-blue-500 rounded-full border-4 border-white dark:border-slate-900 shadow"></span>
+                    <h4 class="font-bold text-sm text-blue-500">Ongoing: Django MVC & CRUD projects</h4>
+                    <p class="text-xs text-slate-400 mt-1">Implement relational models, forms validation, template rendering, and signals.</p>
+                </div>
+                <!-- Step 3 -->
+                <div class="relative font-medium text-slate-400">
+                    <span class="absolute -left-[31px] top-1.5 w-4 h-4 bg-slate-300 dark:bg-slate-800 rounded-full border-4 border-white dark:border-slate-900 shadow"></span>
+                    <h4 class="font-bold text-sm">Next: API Integration & Testing pipelines</h4>
+                    <p class="text-xs mt-1">Learn Django Rest Framework (DRF), OAuth2 verification, and unittest frameworks.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interview Tips -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-3">
+            <h3 class="font-bold text-sm flex items-center gap-2 text-amber-500">
+                <i data-lucide="help-circle" class="w-4 h-4"></i> AI Interview Tips
+            </h3>
+            <div class="p-3 bg-amber-500/5 rounded-xl border border-amber-500/10 text-xs space-y-2">
+                <p class="font-bold">Be clear on SQL join details</p>
+                <p class="opacity-80">Tech recruiters frequently ask about inner joins vs outer joins and index performance during technical evaluations.</p>
+            </div>
+            <div class="p-3 bg-indigo-500/5 rounded-xl border border-indigo-500/10 text-xs space-y-2">
+                <p class="font-bold">Prepare Django deployment logs</p>
+                <p class="opacity-80">Demonstrate knowledge on settings configs (DEBUG=False, ALLOWED_HOSTS) and static file serving mechanisms.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

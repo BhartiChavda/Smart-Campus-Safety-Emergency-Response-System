@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Report Incident{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+    <div class="glass rounded-3xl p-6 md:p-8 border border-white/20 dark:border-slate-800/80 shadow-2xl space-y-6">
+        
+        <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Report Incident</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">File a threat, damage, or incident report with security.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <i data-lucide="megaphone" class="w-6 h-6 text-blue-500"></i>
+            </div>
+        </div>
+
+        <form class="space-y-4" onsubmit="submitReport(event)">
+            <!-- Incident Category -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Incident Category</label>
+                <select id="report-category" class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm">
+                    <option value="bullying">Bullying or Harassment</option>
+                    <option value="theft">Theft or Robbery</option>
+                    <option value="damage">Property Damage or Vandalism</option>
+                    <option value="suspicious">Suspicious Behavior / Trespassing</option>
+                    <option value="medical">Medical or Accident Hazard</option>
+                    <option value="other">Other / Maintenance Issue</option>
+                </select>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Detailed Description</label>
+                <textarea rows="4" required class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="Please describe what happened, naming locations, people involved, or hazard details..."></textarea>
+            </div>
+
+            <!-- Media Upload mock grids -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Upload Image</label>
+                    <label class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/10 dark:bg-slate-900/10 hover:bg-slate-100 dark:hover:bg-slate-800/40 cursor-pointer transition-all">
+                        <i data-lucide="image" class="w-5 h-5 text-slate-400 mb-1"></i>
+                        <span class="text-[10px] text-slate-400">Click to browse file</span>
+                        <input type="file" accept="image/*" class="sr-only">
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Upload Video</label>
+                    <label class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/10 dark:bg-slate-900/10 hover:bg-slate-100 dark:hover:bg-slate-800/40 cursor-pointer transition-all">
+                        <i data-lucide="video" class="w-5 h-5 text-slate-400 mb-1"></i>
+                        <span class="text-[10px] text-slate-400">Click to browse file</span>
+                        <input type="file" accept="video/*" class="sr-only">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Severity slider -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Severity Level</label>
+                <div class="flex justify-between items-center gap-4">
+                    <input type="range" min="1" max="3" value="2" id="severity-slider" class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    <span id="severity-label" class="px-3 py-1 bg-amber-500/20 text-amber-500 border border-amber-500/20 rounded-lg font-bold text-xs">MEDIUM</span>
+                </div>
+            </div>
+
+            <!-- Location info -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Incident Location</label>
+                <div class="relative">
+                    <input type="text" required class="w-full px-4 py-3 pl-11 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-white transition-all text-sm" placeholder="e.g. Science Auditorium Corridor">
+                    <i data-lucide="map-pin" class="absolute left-4 top-3.5 w-4.5 h-4.5 text-slate-400"></i>
+                </div>
+            </div>
+
+            <!-- Anonymous Option -->
+            <div class="flex items-center justify-between p-4 bg-slate-100/50 dark:bg-slate-900/30 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-800 dark:text-white">Report Anonymously</h4>
+                    <p class="text-[10px] text-slate-400">Hide your student identity from staff logs.</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="anonymous-toggle" class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-500/20 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-blue-500/20 hover:shadow-blue-500/35 transition-all">
+                Submit Report
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const slider = document.getElementById('severity-slider');
+    const label = document.getElementById('severity-label');
+
+    slider.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if(val == 1) {
+            label.innerText = 'LOW';
+            label.className = 'px-3 py-1 bg-emerald-500/20 text-emerald-500 border border-emerald-500/20 rounded-lg font-bold text-xs';
+        } else if(val == 2) {
+            label.innerText = 'MEDIUM';
+            label.className = 'px-3 py-1 bg-amber-500/20 text-amber-500 border border-amber-500/20 rounded-lg font-bold text-xs';
+        } else if(val == 3) {
+            label.innerText = 'HIGH';
+            label.className = 'px-3 py-1 bg-red-500/20 text-red-500 border border-red-500/20 rounded-lg font-bold text-xs';
+        }
+    });
+
+    function submitReport(e) {
+        e.preventDefault();
+        const anon = document.getElementById('anonymous-toggle').checked;
+        const cat = document.getElementById('report-category').value;
+        showToast(`Incident filed as ${cat.toUpperCase()} (Anonymous: ${anon})`, "success");
+    }
+</script>
+{% endblock %}

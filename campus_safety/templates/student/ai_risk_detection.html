@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | AI Risk Detection{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">AI Threat & Risk Detection</h1>
+            <p class="text-xs text-slate-400">Predictive intelligence and safety threat evaluations powered by ShieldCampus AI.</p>
+        </div>
+        <div class="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-500 text-xs font-bold rounded-lg flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-4 h-4 animate-spin"></i> AI Scanner: ACTIVE
+        </div>
+    </div>
+
+    <!-- AI Overview Widget -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Safety Index Dial -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 flex flex-col items-center justify-center text-center space-y-4">
+            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-400">Current Safety Risk Rating</h3>
+            
+            <div class="relative w-40 h-40 flex items-center justify-center">
+                <!-- Outer Ring -->
+                <svg class="w-full h-full transform -rotate-90">
+                    <circle cx="80" cy="80" r="70" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="12" fill="transparent"/>
+                    <circle cx="80" cy="80" r="70" stroke="currentColor" class="text-emerald-500" stroke-width="12" fill="transparent" stroke-dasharray="440" stroke-dashoffset="374"/> <!-- 15% Offset -->
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                    <span class="text-3xl font-black text-slate-800 dark:text-white">15%</span>
+                    <span class="text-[10px] text-emerald-500 font-bold uppercase tracking-wider">Very Low Risk</span>
+                </div>
+            </div>
+            
+            <p class="text-xs text-slate-400">Based on active patrol counts, low emergency trigger rates, and clear weather patterns.</p>
+        </div>
+
+        <!-- Predictive AI Threat Scanner Input -->
+        <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80 lg:col-span-2 space-y-4">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="search-code" class="text-blue-500 w-5 h-5"></i> Instant Threat Analyzer
+            </h3>
+            <p class="text-xs text-slate-400">Type a scenario, hazard, or suspicion, and our NLP AI will analyze the risk index and suggest a response plan.</p>
+            
+            <div class="space-y-3">
+                <textarea id="ai-scenario" rows="3" class="w-full px-4 py-3 rounded-xl bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none text-sm" placeholder="e.g. There is a faulty wiring spark in the Chemistry lab corridor floor..."></textarea>
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] text-slate-400">Maximum length: 500 characters</span>
+                    <button onclick="analyzeScenario()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-500/10">
+                        ANALYZE SCENARIO
+                    </button>
+                </div>
+            </div>
+
+            <!-- Analysis Output Block (Hidden Initially) -->
+            <div id="analysis-output" class="hidden p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="font-bold text-blue-500 flex items-center gap-1"><i data-lucide="cpu" class="w-4 h-4"></i> ShieldCampus AI Recommendation</span>
+                    <span class="font-mono text-slate-400">RISK: <span class="text-amber-500 font-bold">MEDIUM (62%)</span></span>
+                </div>
+                <p class="text-xs text-slate-700 dark:text-slate-300">Hazard Class detected: Electrical Hazard. Recommended Action: Exit the corridor immediately. Standard response time target for engineering dispatch is 12 mins. Do not use water fire extinguishers.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Threat Map Zone Statuses -->
+    <div class="glass p-6 rounded-3xl border border-white/20 dark:border-slate-800/80">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+            <i data-lucide="map-pin" class="text-blue-500 w-5 h-5"></i> Predictive Risk Heat Zone Directory
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 bg-emerald-500/5 border border-emerald-500/15 rounded-2xl flex justify-between items-center">
+                <div>
+                    <h4 class="font-bold text-xs">Science Park Campus</h4>
+                    <p class="text-[10px] text-slate-400 mt-0.5">High lighting, high patrol presence.</p>
+                </div>
+                <span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-500 font-bold text-[9px] rounded border border-emerald-500/20">SAFE</span>
+            </div>
+            <div class="p-4 bg-amber-500/5 border border-amber-500/15 rounded-2xl flex justify-between items-center">
+                <div>
+                    <h4 class="font-bold text-xs">Parking Area B</h4>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Dim lights in Zone 3, patrol delayed.</p>
+                </div>
+                <span class="px-2 py-0.5 bg-amber-500/20 text-amber-500 font-bold text-[9px] rounded border border-amber-500/20">CAUTION</span>
+            </div>
+            <div class="p-4 bg-emerald-500/5 border border-emerald-500/15 rounded-2xl flex justify-between items-center">
+                <div>
+                    <h4 class="font-bold text-xs">Central Academic Block</h4>
+                    <p class="text-[10px] text-slate-400 mt-0.5">Heavy foot traffic, fully secure.</p>
+                </div>
+                <span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-500 font-bold text-[9px] rounded border border-emerald-500/20">SAFE</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function analyzeScenario() {
+        const scenario = document.getElementById('ai-scenario').value;
+        if(!scenario) {
+            showToast("Please type a scenario first.", "warning");
+            return;
+        }
+        
+        showToast("Analyzing scenario using AI...", "info");
+        setTimeout(() => {
+            document.getElementById('analysis-output').classList.remove('hidden');
+            showToast("Analysis complete.", "success");
+        }, 1200);
+    }
+</script>
+{% endblock %}

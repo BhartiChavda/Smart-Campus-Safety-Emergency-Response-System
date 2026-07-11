@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Jobs Board{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Campus & Off-Campus Jobs</h1>
+            <p class="text-xs text-slate-400">Discover internships, campus work-study jobs, and off-campus placements.</p>
+        </div>
+        
+        <!-- Search & Filter Controls -->
+        <div class="flex gap-2">
+            <input type="text" id="job-search" placeholder="Search title or skill..." class="px-4 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+            <select id="job-filter" onchange="filterJobs()" class="px-3 py-2 text-xs rounded-lg bg-white/40 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 outline-none">
+                <option value="all">All Jobs</option>
+                <option value="campus">Campus Jobs</option>
+                <option value="internship">Internships</option>
+                <option value="offcampus">Off-Campus</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Jobs Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="jobs-grid">
+        <!-- Job 1 -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex flex-col justify-between space-y-4 job-card" data-type="campus">
+            <div>
+                <div class="flex justify-between items-start">
+                    <span class="px-2.5 py-0.5 bg-blue-500/10 text-blue-500 border border-blue-500/20 font-bold text-[9px] rounded uppercase">Campus Job</span>
+                    <span class="text-xs font-mono font-bold text-emerald-500">$18/hr</span>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-white mt-3">Library Assistant Coordinator</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">University Library Dept | Science Campus</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">Assist librarians in digital catalog management, book return logs, and front-desk student guidance. 15 hours per week.</p>
+            </div>
+            <button onclick="applyJob('Library Assistant')" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all">
+                Apply Now
+            </button>
+        </div>
+
+        <!-- Job 2 -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex flex-col justify-between space-y-4 job-card" data-type="internship">
+            <div>
+                <div class="flex justify-between items-start">
+                    <span class="px-2.5 py-0.5 bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 font-bold text-[9px] rounded uppercase">Internship</span>
+                    <span class="text-xs font-mono font-bold text-emerald-500">$35/hr</span>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-white mt-3">Junior Python Backend Dev</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">IntegrityAI Tech Solutions | Off-Campus (Remote)</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">Develop backend services using Django/DRF, configure PostgreSQL schemas, and write robust unit testing suites.</p>
+            </div>
+            <button onclick="applyJob('Python Developer')" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all">
+                Apply Now
+            </button>
+        </div>
+
+        <!-- Job 3 -->
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex flex-col justify-between space-y-4 job-card" data-type="offcampus">
+            <div>
+                <div class="flex justify-between items-start">
+                    <span class="px-2.5 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 font-bold text-[9px] rounded uppercase">Off-Campus</span>
+                    <span class="text-xs font-mono font-bold text-emerald-500">Competitive</span>
+                </div>
+                <h3 class="font-bold text-sm text-slate-800 dark:text-white mt-3">Fullstack Security Engineer</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">Shield Security Group | Downtown Office</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">Help build real-time emergency dashboard components, WebSockets event systems, and map integrations.</p>
+            </div>
+            <button onclick="applyJob('Security Engineer')" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all">
+                Apply Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterJobs() {
+        const filterVal = document.getElementById('job-filter').value;
+        const cards = document.querySelectorAll('.job-card');
+        cards.forEach(card => {
+            if(filterVal === 'all' || card.getAttribute('data-type') === filterVal) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function applyJob(title) {
+        showToast(`Application for "${title}" submitted successfully!`, "success");
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+<!-- Top Navbar -->
+<header class="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-slate-200/50 dark:border-slate-800/50 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md px-4 md:px-6 transition-all duration-300 md:pl-72">
+    <!-- Left: Hamburger Toggle & Breadcrumb -->
+    <div class="flex items-center gap-4">
+        <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden focus:outline-none">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <span class="font-medium text-slate-800 dark:text-slate-200">
+                {% if '/student/' in request.path %}Student Portal{% elif '/security/' in request.path %}Security Portal{% elif '/admin-panel/' in request.path %}Admin Panel{% else %}ShieldCampus{% endif %}
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <span class="capitalize text-blue-600 dark:text-blue-400 font-semibold" id="navbar-page-title">
+                Dashboard
+            </span>
+        </div>
+    </div>
+
+    <!-- Right: Search, Theme, Notifications, Profile -->
+    <div class="flex items-center gap-3">
+        <!-- Search bar -->
+        <div class="relative hidden md:block">
+            <input type="text" placeholder="Search..." class="w-60 px-4 py-1.5 pl-10 rounded-lg text-sm bg-slate-100 dark:bg-slate-800 border-none outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 dark:text-slate-200 transition-all">
+            <i data-lucide="search" class="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400"></i>
+        </div>
+
+        <!-- Dark/Light Mode -->
+        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+        </button>
+
+        <!-- Notifications Bell -->
+        <div class="relative">
+            <button onclick="toggleNotifications()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 relative transition-colors">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+                <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full"></span>
+            </button>
+            
+            <!-- Notifications Dropdown -->
+            <div id="notifications-dropdown" class="hidden absolute right-0 mt-3 w-80 glass rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-30 transition-all duration-300">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <h3 class="font-semibold text-sm">Recent Alerts</h3>
+                    <a href="#" class="text-xs text-blue-500 hover:underline">Mark all read</a>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+                    <div class="p-4 flex gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <span class="w-2.5 h-2.5 bg-red-500 rounded-full mt-1.5 flex-shrink-0 animate-pulse"></span>
+                        <div>
+                            <p class="text-xs font-semibold text-red-500">SOS Alert Raised</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Student John Doe raised a medical emergency at Science Block.</p>
+                            <span class="text-[10px] text-slate-400">2 mins ago</span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <span class="w-2.5 h-2.5 bg-amber-500 rounded-full mt-1.5 flex-shrink-0"></span>
+                        <div>
+                            <p class="text-xs font-semibold text-amber-500">Suspicious Activity Report</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">A new report was filed regarding suspicious activity near Parking Lot B.</p>
+                            <span class="text-[10px] text-slate-400">1 hour ago</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 text-center">
+                    <a href="{% if '/student/' in request.path %}/student/notifications/{% elif '/security/' in request.path %}/security/notifications/{% else %}/admin-panel/dashboard/{% endif %}" class="text-xs font-semibold text-blue-500 hover:underline">View All Notifications</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Dropdown -->
+        <div class="relative">
+            <button onclick="toggleProfileMenu()" class="flex items-center gap-2 focus:outline-none">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="User Profile" class="w-8 h-8 rounded-full border border-blue-500/50 object-cover shadow-md shadow-blue-500/10">
+                <div class="hidden lg:block text-left">
+                    <p class="text-xs font-bold leading-none text-slate-800 dark:text-slate-200">Alex Carter</p>
+                    <p class="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">
+                        {% if '/student/' in request.path %}Student{% elif '/security/' in request.path %}Security{% elif '/admin-panel/' in request.path %}Admin{% else %}User{% endif %}
+                    </p>
+                </div>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+            </button>
+
+            <!-- Profile Dropdown Menu -->
+            <div id="profile-dropdown" class="hidden absolute right-0 mt-3 w-48 glass rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 py-1 z-30 transition-all duration-300">
+                <a href="{% if '/student/' in request.path %}/student/profile/{% elif '/security/' in request.path %}/security/profile/{% else %}/admin-panel/profile/{% endif %}" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50">
+                    <i data-lucide="user" class="w-4 h-4"></i> Profile
+                </a>
+                <a href="{% if '/student/' in request.path %}/student/settings/{% elif '/security/' in request.path %}/security/settings/{% else %}/admin-panel/settings/{% endif %}" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Settings
+                </a>
+                <hr class="border-slate-200 dark:border-slate-800 my-1">
+                <a href="/auth/login/" class="flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Log Out
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    // Set page title in Navbar based on current URL path
+    document.addEventListener("DOMContentLoaded", () => {
+        const path = window.location.pathname.replace(/\/$/, "");
+        const parts = path.split("/");
+        const lastPart = parts[parts.length - 1];
+        if (lastPart && lastPart !== "student" && lastPart !== "security" && lastPart !== "admin-panel") {
+            const friendlyName = lastPart.replace(/_/g, " ").replace(/-/g, " ");
+            document.getElementById("navbar-page-title").innerText = friendlyName;
+        }
+    });
+
+    function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.theme = isDark ? 'dark' : 'light';
+        showToast(`Theme switched to ${isDark ? 'Dark' : 'Light'} Mode`, 'info');
+    }
+
+    function toggleNotifications() {
+        const dropdown = document.getElementById('notifications-dropdown');
+        const profileDropdown = document.getElementById('profile-dropdown');
+        if (profileDropdown) profileDropdown.classList.add('hidden');
+        dropdown.classList.toggle('hidden');
+    }
+
+    function toggleProfileMenu() {
+        const dropdown = document.getElementById('profile-dropdown');
+        const notifDropdown = document.getElementById('notifications-dropdown');
+        if (notifDropdown) notifDropdown.classList.add('hidden');
+        dropdown.classList.toggle('hidden');
+    }
+
+    // Close dropdowns on outside click
+    window.addEventListener('click', function(e) {
+        const notif = document.getElementById('notifications-dropdown');
+        const profile = document.getElementById('profile-dropdown');
+        if (notif && !notif.contains(e.target) && !e.target.closest('[onclick="toggleNotifications()"]')) {
+            notif.classList.add('hidden');
+        }
+        if (profile && !profile.contains(e.target) && !e.target.closest('[onclick="toggleProfileMenu()"]')) {
+            profile.classList.add('hidden');
+        }
+    });
+</script>

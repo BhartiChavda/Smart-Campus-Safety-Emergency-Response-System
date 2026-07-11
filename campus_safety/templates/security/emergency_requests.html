@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | SOS Requests{% endblock %}
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto py-6">
+    <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Incoming SOS Dispatch Control</h1>
+            <p class="text-xs text-slate-400">Manage, locate, and accept incoming emergency alerts raised by students.</p>
+        </div>
+        <i data-lucide="radio" class="w-6 h-6 text-red-500 animate-pulse"></i>
+    </div>
+
+    <div class="space-y-4" id="emergency-requests-list">
+        <!-- Card 1 -->
+        <div class="glass p-6 rounded-3xl border border-red-500/20 bg-gradient-to-r from-red-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6" id="req-card-1">
+            <div class="space-y-3 flex-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 bg-red-500/10 text-red-500 border border-red-500/20 font-bold text-[9px] rounded uppercase">Medical SOS</span>
+                    <span class="text-xs font-mono font-bold text-slate-400">120m away | Science Block C</span>
+                </div>
+                <h3 class="font-extrabold text-lg">Student: John Doe</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Critical Medical Detail: Asthma attack. Inhaler located in student's blue backpack.</p>
+                <div class="grid grid-cols-2 gap-4 text-[11px] text-slate-400">
+                    <p><strong>Phone:</strong> +1 (555) 302-3920</p>
+                    <p><strong>GPS coords:</strong> 23.0220 N, 72.5710 E</p>
+                </div>
+            </div>
+            <div class="flex md:flex-col justify-end gap-2 md:w-44">
+                <button onclick="actionRequest('req-card-1', 'Accepted')" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-500/20">Accept Alert</button>
+                <button onclick="actionRequest('req-card-1', 'Rejected')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all">Dismiss</button>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass p-6 rounded-3xl border border-orange-500/20 bg-gradient-to-r from-orange-500/5 to-transparent flex flex-col md:flex-row justify-between gap-6" id="req-card-2">
+            <div class="space-y-3 flex-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 bg-orange-500/10 text-orange-500 border border-orange-500/20 font-bold text-[9px] rounded uppercase">Security Threat</span>
+                    <span class="text-xs font-mono font-bold text-slate-400">450m away | Parking Lot B</span>
+                </div>
+                <h3 class="font-extrabold text-lg">Student: Jane Smith</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Suspicious individual spotted lingering around locked vehicles. Student is currently tracking inside the library vestibule.</p>
+                <div class="grid grid-cols-2 gap-4 text-[11px] text-slate-400">
+                    <p><strong>Phone:</strong> +1 (555) 302-4412</p>
+                    <p><strong>GPS coords:</strong> 23.0245 N, 72.5735 E</p>
+                </div>
+            </div>
+            <div class="flex md:flex-col justify-end gap-2 md:w-44">
+                <button onclick="actionRequest('req-card-2', 'Accepted')" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-500/20">Accept Alert</button>
+                <button onclick="actionRequest('req-card-2', 'Rejected')" class="w-full py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all">Dismiss</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function actionRequest(cardId, action) {
+        showToast(`SOS alert marked as: ${action}`, action === 'Accepted' ? 'success' : 'warning');
+        document.getElementById(cardId).remove();
+        const list = document.getElementById('emergency-requests-list');
+        if(list.children.length === 0) {
+            list.innerHTML = `
+                <div class="text-center py-12 text-slate-400">
+                    <i data-lucide="radio-off" class="w-12 h-12 mx-auto mb-3 opacity-30"></i>
+                    <p class="text-sm font-medium">No pending emergency dispatches</p>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+    }
+</script>
+{% endblock %}

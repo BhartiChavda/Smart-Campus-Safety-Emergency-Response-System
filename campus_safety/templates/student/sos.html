@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | SOS Emergency{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+    <div class="glass rounded-3xl p-6 md:p-8 border border-white/20 dark:border-slate-800/80 shadow-2xl space-y-8 relative overflow-hidden">
+        
+        <div class="absolute -top-24 -left-24 w-48 h-48 bg-red-600/10 rounded-full blur-3xl animate-pulse"></div>
+        <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-600/10 rounded-full blur-3xl animate-pulse"></div>
+
+        <div class="text-center space-y-2">
+            <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">SOS EMERGENCY ALERT</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Instantly request backup, rescue, or urgent safety intervention.</p>
+        </div>
+
+        <!-- BIG SOS BUTTON INTERACTIVE AREA -->
+        <div class="flex flex-col items-center justify-center py-6" id="sos-trigger-area">
+            <button onclick="startCountdown()" class="w-48 h-48 rounded-full bg-gradient-to-tr from-red-600 to-rose-500 text-white font-black text-3xl flex items-center justify-center shadow-2xl shadow-red-500/40 hover:shadow-red-500/60 hover:scale-105 active:scale-95 transition-all duration-300 border-8 border-red-500/20 pulse-danger" id="sos-button">
+                SOS
+            </button>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-4 uppercase tracking-widest font-bold" id="sos-tip">Tap to initiate countdown</p>
+        </div>
+
+        <!-- COUNTDOWN TIMER (HIDDEN INITIALLY) -->
+        <div class="hidden flex-col items-center justify-center py-6 space-y-4" id="countdown-area">
+            <div class="text-6xl font-black text-red-500 tracking-tight" id="countdown-timer">5</div>
+            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">Sending emergency alert to security headquarters...</p>
+            <button onclick="cancelSOS()" class="px-6 py-2.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl text-xs font-bold tracking-wider transition-all">
+                CANCEL ALARM
+            </button>
+        </div>
+
+        <!-- EMERGENCY TYPE SELECTOR -->
+        <div class="space-y-4" id="sos-config-area">
+            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">Emergency Type</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <button onclick="selectEmergencyType('Medical', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all">
+                    <i data-lucide="heart-handshake" class="w-5 h-5 text-red-500"></i>
+                    <span class="text-xs font-bold">Medical</span>
+                </button>
+                <button onclick="selectEmergencyType('Fire', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all">
+                    <i data-lucide="flame" class="w-5 h-5 text-orange-500"></i>
+                    <span class="text-xs font-bold">Fire</span>
+                </button>
+                <button onclick="selectEmergencyType('Bullying', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-500"></i>
+                    <span class="text-xs font-bold">Bullying</span>
+                </button>
+                <button onclick="selectEmergencyType('Accident', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all">
+                    <i data-lucide="car-front" class="w-5 h-5 text-blue-500"></i>
+                    <span class="text-xs font-bold">Accident</span>
+                </button>
+                <button onclick="selectEmergencyType('Harassment', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all">
+                    <i data-lucide="frown" class="w-5 h-5 text-indigo-500"></i>
+                    <span class="text-xs font-bold">Harassment</span>
+                </button>
+                <button onclick="selectEmergencyType('Security Threat', this)" class="sos-type-btn flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/30 hover:bg-slate-100 dark:hover:bg-slate-800/40 text-left transition-all select-all">
+                    <i data-lucide="skull" class="w-5 h-5 text-violet-500"></i>
+                    <span class="text-xs font-bold">Security Threat</span>
+                </button>
+            </div>
+
+            <!-- SETTINGS & TOGGLES -->
+            <div class="pt-4 border-t border-slate-200/50 dark:border-slate-800/50 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white">Share Live Location</h4>
+                        <p class="text-xs text-slate-400">Stream precise coordinates dynamically.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="location-toggle" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-focus:ring-4 peer-focus:ring-red-500/20 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-800 dark:text-white">Notify Emergency Contacts</h4>
+                        <p class="text-xs text-slate-400">Send instant SMS broadcast.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-focus:ring-4 peer-focus:ring-red-500/20 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- SEND FORCE BUTTON -->
+            <button onclick="triggerSOSDirect()" class="w-full py-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold rounded-xl text-sm uppercase tracking-wider shadow-lg shadow-red-500/25 transition-all">
+                Send Direct Alert Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let countdown;
+    let secondsLeft = 5;
+    let selectedType = 'Security Threat';
+
+    function selectEmergencyType(type, buttonElement) {
+        selectedType = type;
+        const buttons = document.querySelectorAll('.sos-type-btn');
+        buttons.forEach(btn => {
+            btn.classList.remove('border-red-500', 'bg-red-500/10');
+        });
+        buttonElement.classList.add('border-red-500', 'bg-red-500/10');
+        showToast(`Emergency category set to: ${type}`, "info");
+    }
+
+    function startCountdown() {
+        document.getElementById('sos-trigger-area').classList.add('hidden');
+        document.getElementById('countdown-area').classList.remove('hidden');
+        
+        secondsLeft = 5;
+        document.getElementById('countdown-timer').innerText = secondsLeft;
+
+        countdown = setInterval(() => {
+            secondsLeft--;
+            document.getElementById('countdown-timer').innerText = secondsLeft;
+            
+            if (secondsLeft <= 0) {
+                clearInterval(countdown);
+                triggerSOSDirect();
+            }
+        }, 1000);
+    }
+
+    function cancelSOS() {
+        clearInterval(countdown);
+        document.getElementById('countdown-area').classList.add('hidden');
+        document.getElementById('sos-trigger-area').classList.remove('hidden');
+        showToast("SOS Alert Cancelled.", "warning");
+    }
+
+    function triggerSOSDirect() {
+        clearInterval(countdown);
+        document.getElementById('countdown-area').classList.add('hidden');
+        document.getElementById('sos-trigger-area').classList.remove('hidden');
+        
+        const locShared = document.getElementById('location-toggle').checked;
+        showToast(`CRITICAL: ${selectedType} SOS dispatched! location sharing: ${locShared ? 'ON' : 'OFF'}`, "danger");
+    }
+</script>
+{% endblock %}

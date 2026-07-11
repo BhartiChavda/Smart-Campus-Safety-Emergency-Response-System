@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}ShieldCampus | Security Dashboard{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <!-- Live Dispatch Banner -->
+    <div class="glass p-6 rounded-3xl border border-red-500/20 bg-gradient-to-r from-red-500/5 to-transparent flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                <h2 class="font-extrabold text-lg text-red-500">ACTIVE EMERGENCY RADAR</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Real-time alert coordination. Incoming SOS requests will stream below.</p>
+        </div>
+        <div class="flex gap-2">
+            <span class="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">Duty Shift: Night (8 PM - 8 AM)</span>
+            <span class="px-3.5 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-xl text-xs font-bold">Status: Online & Ready</span>
+        </div>
+    </div>
+
+    <!-- Stats summary row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center">
+                <i data-lucide="alert-octagon" class="w-6 h-6 animate-pulse"></i>
+            </div>
+            <div>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active SOS Alarms</p>
+                <p class="text-xl font-bold text-red-500">1 Alarm Active</p>
+            </div>
+        </div>
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <i data-lucide="megaphone" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Pending Reports</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white">3 Incidents</p>
+            </div>
+        </div>
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Students Tracked</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white">124 Online</p>
+            </div>
+        </div>
+        <div class="glass p-5 rounded-2xl border border-white/20 dark:border-slate-800/80 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                <i data-lucide="clock" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Avg Response Time</p>
+                <p class="text-xl font-bold text-slate-800 dark:text-white">4.2 Minutes</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Heatmap & SOS Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Live Emergency Request Dispatch Card -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 space-y-4 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2 mb-4">
+                    <i data-lucide="radio" class="text-red-500 w-5 h-5 animate-ping"></i> Live Emergency Requests
+                </h3>
+                
+                <div class="space-y-4" id="emergency-requests-container">
+                    <!-- SOS Request 1 -->
+                    <div class="p-4 bg-red-500/5 border border-red-500/20 rounded-2xl space-y-3" id="sos-card-1">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-extrabold text-sm text-red-500">MEDICAL SOS</h4>
+                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">John Doe (Student)</p>
+                            </div>
+                            <span class="px-2 py-0.5 bg-red-500/20 border border-red-500/30 text-red-500 font-mono text-[10px] rounded font-bold">120m away</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+                            <p><strong>Location:</strong> Science Block, Corridor C</p>
+                            <p><strong>Med Info:</strong> Asthmatic | Peanut Allergy</p>
+                            <p><strong>Triggered:</strong> 2 mins ago</p>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button onclick="rejectCase('sos-card-1')" class="flex-1 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all border border-slate-200/50 dark:border-slate-800/50">Reject</button>
+                            <button onclick="acceptCase('sos-card-1')" class="flex-1 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-red-500/25">Accept & GPS</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <a href="/security/requests/" class="text-xs text-blue-500 hover:underline text-center font-bold mt-4 block">View All SOS Requests Log</a>
+        </div>
+
+        <!-- Campus safety map and active locations -->
+        <div class="glass p-5 rounded-3xl border border-white/20 dark:border-slate-800/80 lg:col-span-2 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i data-lucide="map" class="text-blue-500 w-5 h-5"></i> Campus Safety Heat Map & Patrol Grid
+                </h3>
+                <span class="text-xs text-emerald-500 font-semibold flex items-center gap-1"><i data-lucide="circle-dot" class="w-3.5 h-3.5"></i> Live tracking active</span>
+            </div>
+            <div id="security-heatmap" class="h-80 w-full rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative z-10"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Initialize interactive Leaflet map
+        const map = L.map('security-heatmap').setView([23.0225, 72.5714], 16);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // Heatmap Circle representations (e.g. low-safety risk zone, active alarms)
+        L.circle([23.0220, 72.5710], {
+            color: '#ef4444',
+            fillColor: '#ef4444',
+            fillOpacity: 0.3,
+            radius: 80
+        }).addTo(map).bindPopup("<b>Active Medical emergency Area</b>");
+
+        L.circle([23.0245, 72.5735], {
+            color: '#f59e0b',
+            fillColor: '#f59e0b',
+            fillOpacity: 0.15,
+            radius: 100
+        }).addTo(map).bindPopup("<b>Minor Incident Report Zone (Parking Lot B)</b>");
+
+        // Add Active Officers pins
+        const officerIcon = L.divIcon({
+            html: '<div class="w-4 h-4 bg-emerald-500 rounded-full border-2 border-white ring-4 ring-emerald-500/30"></div>',
+            className: 'custom-officer',
+            iconSize: [16, 16]
+        });
+        L.marker([23.0225, 72.5714], {icon: officerIcon}).addTo(map).bindPopup("<b>You (Officer Carter)</b>");
+        L.marker([23.0235, 72.5728], {icon: officerIcon}).addTo(map).bindPopup("<b>Officer Martinez</b>");
+    });
+
+    function acceptCase(id) {
+        showToast("Emergency accepted! Dispatch routing coordinates marked on GPS.", "success");
+        const card = document.getElementById(id);
+        card.innerHTML = `
+            <div class="flex justify-between items-center text-xs">
+                <span class="font-extrabold text-emerald-500 flex items-center gap-1"><i data-lucide="check" class="w-4 h-4"></i> Case In Progress</span>
+                <button onclick="navigateCase()" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold">NAVIGATE</button>
+            </div>
+        `;
+        lucide.createIcons();
+    }
+
+    function rejectCase(id) {
+        document.getElementById(id).remove();
+        showToast("SOS alert dismissed or rerouted.", "warning");
+        const container = document.getElementById('emergency-requests-container');
+        if(container.children.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-slate-400">
+                    <i data-lucide="shield-check" class="w-10 h-10 mx-auto mb-2 opacity-30"></i>
+                    <p class="text-xs font-semibold">No active SOS requests</p>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+    }
+
+    function navigateCase() {
+        showToast("Recalculating shortest path route to Science Block...", "info");
+    }
+</script>
+{% endblock %}
